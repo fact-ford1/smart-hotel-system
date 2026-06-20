@@ -40,3 +40,67 @@ body {
   color: var(--foreground);
   font-family:"Playfair Display", Arial, Helvetica, sans-serif;
 }
+
+#rooms{
+  display: flex;
+  flex-direction: column;
+row-gap: 30px;
+}
+
+
+#footer{
+  border-radius: 14px;
+  background-color: #fff;
+  /* border:2px solid black; */
+  display: flex;
+  padding: 5px;
+  justify-self: start;
+  column-gap: 10px;
+}
+
+#footer p{
+  padding: 10px;
+  font-size: large;
+  font-weight: 600;
+  justify-self: center;
+  color: #000;
+  font-family:sans-serif, Arial, Helvetica, sans-serif;
+}
+#footer span {
+  color:#150edb;
+}
+#footer svg{
+  border:1px solid black;
+  height:40px;
+  width:40px;
+  border-radius: 6px;
+  background-color: #080640;
+  margin: 5px 0 5px 5px;
+  column-gap: 50px;
+}
+
+#foot-design{
+  /* padding: 20px; */
+  display: flex;
+  justify-self: center;
+  height:auto ;
+  width: auto;
+  column-gap: 60px;
+}
+#explore{
+justify-items: flex-start;
+}
+#explore p{
+margin:10px 0px;
+}
+
+#smart_stays{
+  justify-items: flex-start;
+}
+#smart_stays p{
+margin:10px 0px;
+}
+
+#foot_p{
+  text-align: left;
+}

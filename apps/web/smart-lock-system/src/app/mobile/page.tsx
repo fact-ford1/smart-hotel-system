@@ -180,7 +180,7 @@ export default function MobileHotelApp() {
   </div>
 </section>
 
-      {/* ================= SERVICES ================= */}
+      {/* ================ SERVICES ================= */}
       <section style={styles.section}>
         <h2 style={styles.sectionTitle}>Why Choose Us</h2>
 
@@ -188,8 +188,8 @@ export default function MobileHotelApp() {
           {["Luxury Rooms", "Fast Service", "24/7 Support", "Secure Stay"].map(
             (s) => (
               <div key={s} style={styles.card}>
-                <p style={{ fontWeight: "bold" }}>{s}</p>
-                <p style={{ fontSize: 12, opacity: 0.7 }}>
+                <p style={{ fontWeight: "bolder" }}>{s}</p>
+                <p style={{ fontSize: 15, opacity: 0.7 }}>
                   Premium hospitality experience
                 </p>
               </div>
@@ -280,10 +280,28 @@ export default function MobileHotelApp() {
 
       {/* ================= FOOTER ================= */}
       <footer id="about" style={styles.footer}>
-        <p>🏨 Royal Horizon Hotel</p>
-        <p>📍 Accra, Ghana</p>
-        <p>📞 +233 200 000 000</p>
-        <p>© 2026 All rights reserved</p>
+        <div id="footer"> <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="#fff" viewBox="0 0 256 256"><path d="M216.57,39.43A80,80,0,0,0,83.91,120.78L28.69,176A15.86,15.86,0,0,0,24,187.31V216a16,16,0,0,0,16,16H72a8,8,0,0,0,8-8V208H96a8,8,0,0,0,8-8V184h16a8,8,0,0,0,5.66-2.34l9.56-9.57A79.73,79.73,0,0,0,160,176h.1A80,80,0,0,0,216.57,39.43ZM224,98.1c-1.09,34.09-29.75,61.86-63.89,61.9H160a63.7,63.7,0,0,1-23.65-4.51,8,8,0,0,0-8.84,1.68L116.69,168H96a8,8,0,0,0-8,8v16H72a8,8,0,0,0-8,8v16H40V187.31l58.83-58.82a8,8,0,0,0,1.68-8.84A63.72,63.72,0,0,1,96,95.92c0-34.14,27.81-62.8,61.9-63.89A64,64,0,0,1,224,98.1ZM192,76a12,12,0,1,1-12-12A12,12,0,0,1,192,76Z"></path></svg> <p> Kiviz <span> Executive Lodge</span></p></div>
+        <p id="foot_p">Smart, secure executive stays. IoT door locks, instant online and USSD bookings, and round-the-clock comfort in the heart of the city</p>
+       <div id="foot-design">
+          <div id="explore">
+            <p>Explore</p>
+            <p>Home</p>
+            <p>Rooms</p>
+            <p>Services & About</p>
+            <p>Contact</p>
+          </div>
+          <div id="smart_stays">
+            <p>Smart Stays</p>
+            <p>IoT Smart Locks</p>
+            <p>USSD Booking</p>
+            <p>Unique Access</p>
+            <p>PINs</p>
+          </div>
+
+       </div>
+
+
+        <p>© 2026 Kiviz Executive Logde. All rights reserved</p>
       </footer>
     </div>
   );
@@ -392,23 +410,33 @@ const styles: any = {
   /* SECTION */
   section: {
     padding: 20,
+    background:"#fff",
   },
 
   sectionTitle: {
     fontSize: 20,
     marginBottom: 15,
+    color:"#000",
+    fontWeight:"bolder",
+
   },
 
   grid: {
     display: "grid",
-    gridTemplateColumns: "repeat(2, 1fr)",
-    gap: 10,
+    gridTemplateColumns: "repeat(1, 1fr)",
+    gap: 30,
   },
 
   card: {
-    background: "#111827",
-    padding: 15,
+    background: "#eceff5",
+    padding: 30,
     borderRadius: 12,
+    height:"250px",
+    boxShadow:
+      "0 0 10px 2px rgba(0,0,0,0.9)",
+      color:"#000",
+      marginBottom:30
+  
   },
 
   /* ROOMS */
@@ -461,11 +489,14 @@ const styles: any = {
 
   /* FOOTER */
   footer: {
-    padding: 20,
+    padding: 40,
     textAlign: "center",
-    background: "#2563eb",
+    background: "#10378b",
     marginTop:"",
     height:"auto",
+    rowGap:30,
+    display:"flex",
+    flexDirection:"column"
   },
 
 

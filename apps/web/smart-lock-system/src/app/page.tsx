@@ -787,6 +787,14 @@ export default function HomePage() {
                   objectFit: "cover",
                 }}
               />
+
+{/* 
+              <Image
+  src="/hotel/default-room.jpg"
+  width={300}
+  height={200}
+  alt="test"
+/> */}
             </div>
 
             {/* INFO */}

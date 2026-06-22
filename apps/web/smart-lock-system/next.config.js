@@ -14,6 +14,23 @@
 
 // module.exports = nextConfig;
 
+// /** @type {import('next').NextConfig} */
+// const nextConfig = {
+//   images: {
+//     remotePatterns: [
+//       {
+//         protocol: "http",
+//         hostname: "localhost",
+//         port: "5000",
+//         pathname: "/**",
+//       },
+//     ],
+//     unoptimized: false,
+//   },
+// };
+
+// export default nextConfig;
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
@@ -25,7 +42,6 @@ const nextConfig = {
         pathname: "/**",
       },
     ],
-    unoptimized: false,
   },
 };
 

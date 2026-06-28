@@ -13,3 +13,23 @@ export function logout() {
   localStorage.removeItem("role");
   window.location.href = "/login";
 }
+
+export async function requestOTP(phone: string) {
+  const res = await fetch("http://localhost:5000/api/auth/request-otp", {
+    method: "POST",
+    body: JSON.stringify({ phone }),
+    headers: { "Content-Type": "application/json" },
+  });
+
+  return res.json();
+}
+
+export async function verifyOTP(payload: any) {
+  const res = await fetch("http://localhost:5000/api/auth/verify-otp", {
+    method: "POST",
+    body: JSON.stringify(payload),
+    headers: { "Content-Type": "application/json" },
+  });
+
+  return res.json();
+}

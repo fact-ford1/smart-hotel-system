@@ -210,6 +210,7 @@ const styles: any = {
     padding: 12,
     margin: "6px 0 12px",
     borderRadius: 8,
+    background:"#000"
   },
 
   button: {

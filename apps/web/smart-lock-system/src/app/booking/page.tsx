@@ -1,248 +1,97 @@
-// "use client";
-
-// import { useEffect, useState } from "react";
-// import { useSearchParams, useRouter } from "next/navigation";
-// import { adminFetch } from "@/lib/adminFetch";
-
-// export default function BookingPage() {
-//   const params = useSearchParams();
-//   const router = useRouter();
-
-//   const roomId = params.get("roomId");
-
-//   const [room, setRoom] = useState<any>(null);
-//   const [checkIn, setCheckIn] = useState("");
-//   const [checkOut, setCheckOut] = useState("");
-//   const [loading, setLoading] = useState(false);
-
-//   // GUEST INFO
-//   const [fullName, setFullName] = useState("");
-//   const [phone, setPhone] = useState("");
-//   const [email, setEmail] = useState("");
-
-//   // LOAD ROOM
-//   async function loadRoom() {
-//     const res = await adminFetch("/admin/rooms");
-//     if (res?.ok) {
-//       const found = res.rooms.find((r: any) => r._id === roomId);
-//       setRoom(found);
-//     }
-//   }
-
-//   useEffect(() => {
-//     loadRoom();
-//   }, []);
-
-//   // CALCULATE DAYS
-//   function calculateDays() {
-//     if (!checkIn || !checkOut) return 0;
-
-//     const start = new Date(checkIn);
-//     const end = new Date(checkOut);
-
-//     const diff = end.getTime() - start.getTime();
-//     return Math.max(diff / (1000 * 3600 * 24), 0);
-//   }
-
-//   const totalPrice = calculateDays() * (room?.price || 0);
-
-//   // SUBMIT BOOKING
-//   async function handleBooking() {
-//     if (!checkIn || !checkOut) {
-//       alert("Please select dates");
-//       return;
-//     }
-
-//     if (!fullName || !phone) {
-//       alert("Please enter guest details");
-//       return;
-//     }
-
-//     setLoading(true);
-
-//     const res = await adminFetch("/bookings", {
-//       method: "POST",
-//       body: JSON.stringify({
-//         roomId,
-//         fullName,
-//         phone,
-//         email,
-//         checkInAt: checkIn,
-//         checkOutAt: checkOut,
-//       }),
-//     });
-
-//     setLoading(false);
-
-//     if (res?.ok) {
-//       alert("Booking successful!");
-//       router.push("/");
-//     } else {
-//       alert(res?.message || "Booking failed");
-//     }
-//   }
-
-//   if (!room) {
-//     return (
-//       <div style={{ padding: 40 }}>
-//         <h2>Loading room...</h2>
-//       </div>
-//     );
-//   }
-
-//   return (
-//     <div style={{ padding: 30, background: "#f7f8fc", minHeight: "100vh", color: "black" }}>
-//       <h1 style={{ fontWeight: "bold" }}>
-//         Book Room {room.roomNumber}
-//       </h1>
-
-//       {/* ROOM INFO */}
-//       <div style={card}>
-//         <p><b>Type:</b> {room.type}</p>
-//         <p><b>Price:</b> ${room.price} per night</p>
-//         <p><b>Status:</b> {room.status}</p>
-//       </div>
-
-//       {/* GUEST INFO */}
-//       <div style={card}>
-//         <h3>Guest Information</h3>
-
-//         <input
-//           placeholder="Full Name"
-//           onChange={(e) => setFullName(e.target.value)}
-//           style={input}
-//         />
-
-//         <input
-//           placeholder="Phone Number"
-//           onChange={(e) => setPhone(e.target.value)}
-//           style={input}
-//         />
-
-//         <input
-//           placeholder="Email (optional)"
-//           onChange={(e) => setEmail(e.target.value)}
-//           style={input}
-//         />
-//       </div>
-
-//       {/* DATE PICKERS */}
-//       <div style={card}>
-//         <h3>Select Dates</h3>
-
-//         <div style={{ display: "flex", gap: 20 }}>
-//           <div>
-//             <p>Check-in</p>
-//             <input
-//               type="date"
-//               value={checkIn}
-//               onChange={(e) => setCheckIn(e.target.value)}
-//               style={input}
-//             />
-//           </div>
-
-//           <div>
-//             <p>Check-out</p>
-//             <input
-//               type="date"
-//               value={checkOut}
-//               onChange={(e) => setCheckOut(e.target.value)}
-//               style={input}
-//             />
-//           </div>
-//         </div>
-//       </div>
-
-//       {/* SUMMARY */}
-//       <div style={card}>
-//         <h3>Booking Summary</h3>
-//         <p>Days: {calculateDays()}</p>
-//         <p>
-//           Total Price: <b>${totalPrice}</b>
-//         </p>
-//       </div>
-
-//       {/* BUTTON */}
-//       <button onClick={handleBooking} disabled={loading} style={button}>
-//         {loading ? "Processing..." : "Confirm Booking"}
-//       </button>
-//     </div>
-//   );
-// }
-
-// /* STYLES */
-// const card = {
-//   background: "#fff",
-//   padding: 20,
-//   borderRadius: 12,
-//   marginTop: 20,
-//   boxShadow: "0 2px 10px rgba(0,0,0,0.08)",
-// };
-
-// const input = {
-//   display: "block",
-//   width: "100%",
-//   marginBottom: 10,
-//   padding: 10,
-//   borderRadius: 8,
-//   border: "1px solid #ccc",
-// };
-
-// const button = {
-//   marginTop: 20,
-//   padding: "12px 20px",
-//   background: "#2563eb",
-//   color: "#fff",
-//   border: "none",
-//   borderRadius: 10,
-//   cursor: "pointer",
-//   fontSize: 16,
-// };
-
 "use client";
 
-import { useEffect, useState } from "react";
+import type { CSSProperties } from "react";
+import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import { useSearchParams, useRouter } from "next/navigation";
 import { adminFetch } from "@/lib/adminFetch";
+
+type Room = {
+  _id?: string;
+  roomNumber?: string | number;
+  type?: string;
+  price?: number;
+  images?: string[];
+};
+
+type GuestUser = {
+  fullName?: string;
+  phone?: string;
+  email?: string;
+};
 
 export default function BookingPage() {
   const params = useSearchParams();
   const router = useRouter();
   const roomId = params.get("roomId");
 
-  const [room, setRoom] = useState<any>(null);
+  const getGuestFromStorage = useCallback(() => {
+    if (typeof window === "undefined") return { fullName: "", phone: "", email: "" };
+
+    try {
+      const savedGuest = localStorage.getItem("guest_user");
+      if (!savedGuest) return { fullName: "", phone: "", email: "" };
+      const parsedGuest = JSON.parse(savedGuest) as GuestUser;
+      return {
+        fullName: parsedGuest.fullName || "",
+        phone: parsedGuest.phone || "",
+        email: parsedGuest.email || "",
+      };
+    } catch {
+      return { fullName: "", phone: "", email: "" };
+    }
+  }, []);
+
+  const [room, setRoom] = useState<Room | null>(null);
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [loading, setLoading] = useState(false);
+  const [authReady] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const token = localStorage.getItem("token");
+    const savedGuest = localStorage.getItem("guest_user");
+    return Boolean(token && savedGuest);
+  });
 
-  const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
+  const [fullName, setFullName] = useState(getGuestFromStorage().fullName);
+  const [phone, setPhone] = useState(getGuestFromStorage().phone);
+  const [email, setEmail] = useState(getGuestFromStorage().email);
 
-  async function loadRoom() {
+  const loadRoom = useCallback(async () => {
     const res = await adminFetch("/admin/rooms");
     if (res?.ok) {
-      const found = res.rooms.find((r: any) => r._id === roomId);
-      setRoom(found);
+      const found = res.rooms.find((r: Room) => r._id === roomId);
+      setRoom(found || null);
     }
-  }
+  }, [roomId]);
 
   useEffect(() => {
-    loadRoom();
-  }, []);
+    if (!authReady && typeof window !== "undefined") {
+      router.replace("/signup");
+    }
+  }, [authReady, router]);
+
+  useEffect(() => {
+    if (authReady) {
+      const timer = window.setTimeout(() => {
+        void loadRoom();
+      }, 0);
+
+      return () => window.clearTimeout(timer);
+    }
+  }, [authReady, loadRoom]);
 
   function calculateDays() {
     if (!checkIn || !checkOut) return 0;
-    const diff =
-      new Date(checkOut).getTime() - new Date(checkIn).getTime();
+    const diff = new Date(checkOut).getTime() - new Date(checkIn).getTime();
     return Math.max(diff / (1000 * 3600 * 24), 0);
   }
 
   const totalPrice = calculateDays() * (room?.price || 0);
 
   async function handleBooking() {
-    if (!checkIn || !checkOut) return alert("Select dates");
-    if (!fullName || !phone) return alert("Enter guest details");
+    if (!checkIn || !checkOut) return alert("Please select your stay dates");
+    if (!fullName || !phone) return alert("Please confirm your guest details");
 
     setLoading(true);
 
@@ -268,83 +117,90 @@ export default function BookingPage() {
     }
   }
 
-  if (!room) {
+  if (!authReady || !room) {
     return (
       <div style={styles.loading}>
-        <div>Loading room details...</div>
+        <div>Preparing your booking experience...</div>
       </div>
     );
   }
 
   return (
     <div style={styles.page}>
-      {/* LEFT - ROOM PREVIEW */}
       <div style={styles.left}>
         <div style={styles.imageBox}>
-          <img
+          <Image
             src={
               room.images?.[0]
                 ? `http://localhost:5000${room.images[0]}`
                 : "/hotel/default-room.jpg"
             }
+            alt={room.type || "Hotel room"}
+            fill
             style={styles.image}
           />
 
           <div style={styles.overlay}>
-            <h1 style={styles.roomTitle}>
-              Room {room.roomNumber}
-            </h1>
+            <p style={styles.eyebrow}>Your selected stay</p>
+            <h1 style={styles.roomTitle}>Room {room.roomNumber}</h1>
             <p style={styles.roomType}>{room.type}</p>
-            <p style={styles.price}>
-              ${room.price} <span>/ night</span>
-            </p>
+            <p style={styles.price}>${room.price} <span>/ night</span></p>
           </div>
         </div>
 
         <div style={styles.summaryCard}>
-          <h3>Booking Summary</h3>
-          <p>Days: {calculateDays()}</p>
-          <p style={{ fontSize: 20, fontWeight: "bold" }}>
-            Total: ${totalPrice}
-          </p>
+          <h3 style={styles.cardTitle}>Booking summary</h3>
+          <div style={styles.summaryRow}>
+            <span>Stay length</span>
+            <strong>{calculateDays()} day{calculateDays() === 1 ? "" : "s"}</strong>
+          </div>
+          <div style={styles.summaryRow}>
+            <span>Estimated total</span>
+            <strong>${totalPrice}</strong>
+          </div>
         </div>
       </div>
 
-      {/* RIGHT - FORM */}
       <div style={styles.right}>
-        <h2 style={styles.title}>Complete your booking</h2>
-        <p style={styles.subtitle}>
-          Fill in your details to confirm reservation
-        </p>
+        <div style={styles.topBar}>
+          <div>
+            <p style={styles.eyebrow}>Guest booking</p>
+            <h2 style={styles.title}>Complete your stay</h2>
+          </div>
+          <a href="/signup" style={styles.link}>Change account</a>
+        </div>
 
-        {/* GUEST INFO */}
+        <p style={styles.subtitle}>Your details are already filled from your signup.</p>
+
         <div style={styles.card}>
-          <h3>Guest Information</h3>
+          <h3 style={styles.cardTitle}>Guest information</h3>
 
           <input
             placeholder="Full Name"
+            value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             style={styles.input}
           />
           <input
             placeholder="Phone Number"
+            value={phone}
             onChange={(e) => setPhone(e.target.value)}
             style={styles.input}
           />
           <input
             placeholder="Email (optional)"
+            value={email}
             onChange={(e) => setEmail(e.target.value)}
             style={styles.input}
           />
         </div>
 
-        {/* DATES */}
         <div style={styles.card}>
-          <h3>Stay Dates</h3>
+          <h3 style={styles.cardTitle}>Stay dates</h3>
 
           <div style={styles.row}>
-            <div>
-              <p>Check-in</p>
+            <div style={{ flex: 1 }}>
+              <p style={styles.label}>Check-in</p>
               <input
                 type="date"
                 value={checkIn}
@@ -353,8 +209,8 @@ export default function BookingPage() {
               />
             </div>
 
-            <div>
-              <p>Check-out</p>
+            <div style={{ flex: 1 }}>
+              <p style={styles.label}>Check-out</p>
               <input
                 type="date"
                 value={checkOut}
@@ -365,28 +221,22 @@ export default function BookingPage() {
           </div>
         </div>
 
-        {/* CTA BUTTON */}
-        <button
-          onClick={handleBooking}
-          disabled={loading}
-          style={styles.button}
-        >
-          {loading ? "Processing..." : "Confirm Booking"}
+        <button onClick={handleBooking} disabled={loading} style={styles.button}>
+          {loading ? "Processing..." : "Confirm booking"}
         </button>
       </div>
     </div>
   );
 }
 
-/* ================= UI STYLES ================= */
-
-const styles: any = {
+const styles: Record<string, CSSProperties> = {
   page: {
     display: "grid",
-    gridTemplateColumns: "1fr 1fr",
+    gridTemplateColumns: "1.05fr 0.95fr",
     minHeight: "100vh",
-    background: "#0b1220",
-    color: "#fff",
+    background: "linear-gradient(135deg, #f5f7ff 0%, #eef4ff 100%)",
+    color: "#0f172a",
+    fontFamily: "Inter, sans-serif",
   },
 
   loading: {
@@ -394,25 +244,31 @@ const styles: any = {
     display: "flex",
     justifyContent: "center",
     alignItems: "center",
-    background: "#0b1220",
-    color: "#fff",
+    background: "linear-gradient(135deg, #f5f7ff 0%, #eef4ff 100%)",
+    color: "#0f172a",
   },
 
   left: {
-    padding: 20,
-    background: "#0f172a",
+    padding: "28px",
+    background: "linear-gradient(160deg, #0f172a 0%, #1d4ed8 100%)",
+    color: "#fff",
+    display: "flex",
+    flexDirection: "column",
+    justifyContent: "space-between",
   },
 
   right: {
-    padding: 40,
-    background: "#111827",
+    padding: "34px",
+    background: "rgba(255,255,255,0.84)",
+    backdropFilter: "blur(20px)",
   },
 
   imageBox: {
     position: "relative",
-    borderRadius: 20,
+    borderRadius: 24,
     overflow: "hidden",
     height: 320,
+    boxShadow: "0 18px 40px rgba(15, 23, 42, 0.2)",
   },
 
   image: {
@@ -426,72 +282,119 @@ const styles: any = {
     bottom: 0,
     left: 0,
     right: 0,
-    padding: 20,
-    background:
-      "linear-gradient(to top, rgba(0,0,0,0.8), transparent)",
+    padding: 24,
+    background: "linear-gradient(to top, rgba(0,0,0,0.8), transparent)",
+  },
+
+  eyebrow: {
+    margin: 0,
+    fontSize: 12,
+    letterSpacing: "0.16em",
+    textTransform: "uppercase",
+    opacity: 0.82,
   },
 
   roomTitle: {
-    fontSize: 28,
-    margin: 0,
+    fontSize: 30,
+    margin: "4px 0",
   },
 
   roomType: {
-    opacity: 0.8,
+    opacity: 0.9,
+    margin: "2px 0",
   },
 
   price: {
     fontSize: 20,
     color: "#fbbf24",
+    margin: "8px 0 0",
   },
 
   summaryCard: {
     marginTop: 20,
     padding: 20,
-    background: "#111827",
-    borderRadius: 16,
+    background: "rgba(255,255,255,0.12)",
+    borderRadius: 18,
+    border: "1px solid rgba(255,255,255,0.16)",
+  },
+
+  summaryRow: {
+    display: "flex",
+    justifyContent: "space-between",
+    marginBottom: 8,
+    fontSize: 15,
+  },
+
+  topBar: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 8,
   },
 
   title: {
     fontSize: 28,
-    marginBottom: 5,
+    margin: "4px 0 0",
   },
 
   subtitle: {
-    opacity: 0.7,
-    marginBottom: 20,
+    color: "#64748b",
+    marginBottom: 18,
+  },
+
+  link: {
+    color: "#4169e1",
+    textDecoration: "none",
+    fontWeight: 700,
   },
 
   card: {
-    background: "#0f172a",
-    padding: 20,
-    borderRadius: 16,
-    marginBottom: 20,
+    background: "rgba(255,255,255,0.9)",
+    padding: 18,
+    borderRadius: 18,
+    marginBottom: 16,
+    boxShadow: "0 10px 30px rgba(15, 23, 42, 0.06)",
+  },
+
+  cardTitle: {
+    marginTop: 0,
+    marginBottom: 10,
+    fontSize: 18,
   },
 
   input: {
     width: "100%",
     padding: 12,
     marginTop: 10,
-    borderRadius: 10,
-    border: "1px solid #374151",
-    background: "#111827",
-    color: "#fff",
+    borderRadius: 12,
+    border: "1px solid #dbe4f0",
+    background: "#f8fafc",
+    color: "#0f172a",
+    outline: "none",
   },
 
   row: {
     display: "flex",
-    gap: 15,
+    gap: 12,
+  },
+
+  label: {
+    margin: "8px 0 0",
+    fontSize: 13,
+    color: "#64748b",
   },
 
   button: {
     width: "100%",
-    padding: 15,
-    borderRadius: 12,
+    padding: 14,
+    borderRadius: 14,
     border: "none",
-    background: "linear-gradient(90deg,#2563eb,#1d4ed8)",
+    background: "linear-gradient(90deg, #4169e1 0%, #2746b8 100%)",
     color: "#fff",
     fontSize: 16,
     cursor: "pointer",
+    fontWeight: 700,
+    boxShadow: "0 12px 30px rgba(65, 105, 225, 0.24)",
   },
 };

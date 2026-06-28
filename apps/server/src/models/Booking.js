@@ -2,6 +2,8 @@ import mongoose from "mongoose";
 
 const bookingSchema = new mongoose.Schema(
   {
+    bookingId: String, 
+
     guestId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -28,6 +30,12 @@ paymentStatus: {
   enum: ["UNPAID", "PAID", "PARTIAL"],
   default: "UNPAID",
 },
+
+amount: Number, 
+
+accessPin: String, 
+rfidUid: String,
+
 actualCheckOut: {
   type: Date,
   default: null,

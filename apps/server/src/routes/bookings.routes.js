@@ -3,9 +3,12 @@ import Booking from "../models/Booking.js";
 import User from "../models/User.js";
 import Room from "../models/Room.js";
 import { authMiddleware, requireRole } from "../middleware/auth.middleware.js";
+import { createBooking } from "../controllers/booking.controller.js";
 
 const router = express.Router();
 
+
+router.post("/", createBooking);
 /**
  * CREATE BOOKING (PUBLIC - GUEST FLOW)
  */

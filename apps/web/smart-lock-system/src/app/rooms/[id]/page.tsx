@@ -1169,16 +1169,49 @@ export default function RoomDetailsPage() {
   const [currentImage, setCurrentImage] = useState(0);
 
   // LOAD ROOM
+  // useEffect(() => {
+  //   async function loadRoom() {
+  //     const res = await adminFetch("/admin/rooms");
+  //     if (res?.ok) {
+  //       const found = res.rooms.find((r: any) => r._id === id);
+  //       setRoom(found || null);
+  //     }
+  //   }
+  //   loadRoom();
+  // }, [id]);
   useEffect(() => {
-    async function loadRoom() {
+  if (!id) return; // ✅ WAIT until id is ready
+
+  async function loadRoom() {
+    try {
+      setRoom(null); // reset loading state
+
       const res = await adminFetch("/admin/rooms");
-      if (res?.ok) {
-        const found = res.rooms.find((r: any) => r._id === id);
-        setRoom(found || null);
+
+      console.log("ROOM ID:", id);
+      console.log("ROOMS:", res?.rooms);
+
+      if (res?.ok && Array.isArray(res.rooms)) {
+        const found = res.rooms.find(
+          (r: any) => String(r._id) === String(id) // ✅ FIX HERE
+        );
+
+        console.log("FOUND ROOM:", found);
+
+        if (!found) {
+          console.warn("Room not found");
+          return;
+        }
+
+        setRoom(found);
       }
+    } catch (err) {
+      console.error("LOAD ROOM ERROR:", err);
     }
-    loadRoom();
-  }, [id]);
+  }
+
+  loadRoom();
+}, [id]);
 
   if (!room) {
     return (

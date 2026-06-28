@@ -52,7 +52,7 @@
 
 "use client";
 
-import Link from "next/link";
+// import Link from "next/link";
 import { ReactNode } from "react";
 
 export default function MobileLayout({
@@ -65,8 +65,8 @@ export default function MobileLayout({
       {/* MAIN CONTENT */}
       <div style={styles.content}>{children}</div>
 
-      {/* BOTTOM NAV BAR */}
-      <div style={styles.nav}>
+    {/* BOTTOM NAV BAR */}
+      {/* <div style={styles.nav}>
         <Link href="/mobile" style={styles.link}>
           Home
         </Link>
@@ -82,7 +82,7 @@ export default function MobileLayout({
         <Link href="/mobile/profile" style={styles.link}>
           Profile
         </Link>
-      </div>
+      </div> */}
     </div>
   );
 }

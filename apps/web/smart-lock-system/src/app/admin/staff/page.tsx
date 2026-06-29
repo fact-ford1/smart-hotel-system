@@ -4,8 +4,15 @@ import { useEffect, useState } from "react";
 import { adminFetch } from "@/lib/adminFetch";
 import toast from "react-hot-toast";
 
+type StaffMember = {
+  _id: string;
+  fullName?: string;
+  email?: string;
+  role?: string;
+};
+
 export default function StaffPage() {
-  const [staff, setStaff] = useState<any[]>([]);
+  const [staff, setStaff] = useState<StaffMember[]>([]);
   const [form, setForm] = useState({
     fullName: "",
     email: "",
@@ -15,93 +22,82 @@ export default function StaffPage() {
 
   async function loadStaff() {
     const res = await adminFetch("/admin/staff");
-    if (res?.ok) setStaff(res.staff);
+    if (res?.ok) setStaff(res.staff || []);
   }
 
   useEffect(() => {
-    loadStaff();
+    void loadStaff();
   }, []);
 
- async function createReceptionist() {
-  const res = await adminFetch("/admin/create-receptionist", {
-    method: "POST",
-    body: JSON.stringify(form),
-  });
+  async function createReceptionist() {
+    const res = await adminFetch("/admin/create-receptionist", {
+      method: "POST",
+      body: JSON.stringify(form),
+    });
 
-  console.log("SERVER RESPONSE:", res);
-
-  if (res?.ok) {
-    toast.success("Receptionist created");
-  } else {
-    toast.error(res?.message || "Failed");
+    if (res?.ok) {
+      toast.success("Receptionist created");
+      setForm({ fullName: "", email: "", password: "", phone: "" });
+      await loadStaff();
+    } else {
+      toast.error(res?.message || "Failed");
+    }
   }
-}
+
+  async function deleteReceptionist(staffId: string) {
+    const res = await adminFetch(`/admin/staff/${staffId}`, {
+      method: "DELETE",
+    });
+
+    if (res?.ok) {
+      toast.success("Receptionist removed");
+      await loadStaff();
+    } else {
+      toast.error(res?.message || "Unable to delete receptionist");
+    }
+  }
 
   return (
-    <div style={{ padding: 30, background: "#f4f6fb", minHeight: "100vh" }}>
-      <h1 style={{ fontSize: 28, marginBottom: 20, color:"black" }}>
-        👑 Admin Staff Management
-      </h1>
-
-      {/* CREATE CARD */}
-      <div style={card}>
-        <h2>➕ Create Receptionist</h2>
-
-        <input
-          placeholder="Full Name"
-          value={form.fullName}
-          onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-          style={input}
-        />
-
-        <input
-          placeholder="Email"
-          value={form.email}
-          onChange={(e) => setForm({ ...form, email: e.target.value })}
-          style={input}
-        />
-
-        <input
-          placeholder="Password"
-          type="password"
-          value={form.password}
-          onChange={(e) => setForm({ ...form, password: e.target.value })}
-          style={input}
-        />
-
-        <input
-          placeholder="Phone"
-          value={form.phone}
-          onChange={(e) => setForm({ ...form, phone: e.target.value })}
-          style={input}
-        />
-
-        <button onClick={createReceptionist} style={button}>
-          Create Staff
-        </button>
+    <div style={{ padding: 30, background: "#f4f6fb", minHeight: "100vh", color: "#0f172a" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20 }}>
+        <UsersIcon />
+        <h1 style={{ fontSize: 28, margin: 0 }}>Admin staff management</h1>
       </div>
 
-      {/* STAFF LIST */}
-      <div style={{ marginTop: 30, }}>
-        <h2>👥 Staff List</h2>
+      <div style={card}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+          <UserPlusIcon />
+          <h2 style={{ margin: 0 }}>Create receptionist</h2>
+        </div>
+
+        <input placeholder="Full Name" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} style={input} />
+        <input placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} style={input} />
+        <input placeholder="Password" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} style={input} />
+        <input placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} style={input} />
+
+        <button onClick={() => void createReceptionist()} style={button}>Create staff</button>
+      </div>
+
+      <div style={{ marginTop: 30 }}>
+        <h2 style={{ marginBottom: 12 }}>Staff list</h2>
 
         {staff.map((s) => (
           <div key={s._id} style={staffCard}>
-            <p><b>Name:</b> {s.fullName}</p>
-            <p><b>Email:</b> {s.email}</p>
-            <p>
-              <b>Role:</b>{" "}
-              <span
-                style={{
-                  padding: "4px 8px",
-                  borderRadius: 6,
-                  background: s.role === "admin" ? "purple" : "green",
-                  color: "white",
-                }}
-              >
-                {s.role}
-              </span>
-            </p>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+              <div>
+                <p style={{ margin: "0 0 4px", fontWeight: 700 }}>{s.fullName || "Unnamed staff"}</p>
+                <p style={{ margin: 0, color: "#475569" }}>{s.email}</p>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span style={{ padding: "4px 8px", borderRadius: 999, background: s.role === "admin" ? "#7c3aed" : "#16a34a", color: "white", fontSize: 12, fontWeight: 700 }}>{s.role}</span>
+                {s.role !== "admin" ? (
+                  <button onClick={() => void deleteReceptionist(s._id)} style={deleteBtn}>
+                    <TrashIcon />
+                    <span style={{ marginLeft: 6 }}>Delete</span>
+                  </button>
+                ) : null}
+              </div>
+            </div>
           </div>
         ))}
       </div>
@@ -109,13 +105,45 @@ export default function StaffPage() {
   );
 }
 
-/* UI STYLES */
+function UsersIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2" />
+      <circle cx="9.5" cy="7" r="3" />
+      <path d="M17 8a3 3 0 1 0 0 6" />
+      <path d="M22 19a3 3 0 0 0-3-3" />
+    </svg>
+  );
+}
+
+function UserPlusIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2" />
+      <circle cx="9.5" cy="7" r="3" />
+      <path d="M19 8v6" />
+      <path d="M22 11h-6" />
+    </svg>
+  );
+}
+
+function TrashIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M3 6h18" />
+      <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+      <path d="M10 11v6" />
+      <path d="M14 11v6" />
+    </svg>
+  );
+}
+
 const card = {
   background: "#fff",
   padding: 20,
   borderRadius: 12,
   boxShadow: "0 4px 15px rgba(0,0,0,0.08)",
-  color: "black"
 };
 
 const input = {
@@ -126,7 +154,7 @@ const input = {
   marginBottom: 10,
   borderRadius: 8,
   border: "1px solid #ddd",
-  color: "black"
+  color: "#0f172a",
 };
 
 const button = {
@@ -139,12 +167,21 @@ const button = {
   marginTop: 10,
 };
 
+const deleteBtn = {
+  display: "inline-flex",
+  alignItems: "center",
+  padding: "8px 10px",
+  background: "#fef2f2",
+  color: "#b91c1c",
+  border: "1px solid #fecaca",
+  borderRadius: 999,
+  cursor: "pointer",
+};
+
 const staffCard = {
   background: "#fff",
   padding: 15,
   borderRadius: 10,
   marginTop: 10,
   boxShadow: "0 2px 10px rgba(0,0,0,0.05)",
-  color: "black",
-
 };

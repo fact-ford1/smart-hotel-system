@@ -11,6 +11,9 @@ export function getRole() {
 export function logout() {
   localStorage.removeItem("token");
   localStorage.removeItem("role");
+  localStorage.removeItem("user");
+  localStorage.removeItem("guest_user");
+  localStorage.removeItem("signup_form");
   window.location.href = "/login";
 }
 
@@ -24,7 +27,7 @@ export async function requestOTP(phone: string) {
   return res.json();
 }
 
-export async function verifyOTP(payload: any) {
+export async function verifyOTP(payload: Record<string, unknown>) {
   const res = await fetch("http://localhost:5000/api/auth/verify-otp", {
     method: "POST",
     body: JSON.stringify(payload),

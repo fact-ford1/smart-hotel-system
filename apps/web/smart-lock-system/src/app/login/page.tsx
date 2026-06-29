@@ -25,11 +25,14 @@ export default function LoginPage() {
     if (data.ok) {
       localStorage.setItem("token", data.token);
       localStorage.setItem("role", data.user.role);
+      localStorage.setItem("user", JSON.stringify(data.user));
 
       if (data.user.role === "admin") {
         router.push("/admin/dashboard");
       } else if (data.user.role === "receptionist") {
         router.push("/reception");
+      } else if (data.user.role === "guest") {
+        router.push("/dashboard");
       } else {
         router.push("/");
       }

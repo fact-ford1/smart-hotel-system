@@ -3,6 +3,12 @@ import User from "../models/User.js";
 import { generateOTP, verifyOTP } from "../services/otp.service.js";
 import { sendSMS } from "../services/sms.service.js";
 
+const normalizePhone = (phone = "") => {
+  const value = String(phone ?? "").trim().replace(/\s+/g, "");
+  if (!value) return "";
+  return value.startsWith("+") ? value : `+${value}`;
+};
+
 /**
  * STEP 1: REQUEST OTP
  */
@@ -17,9 +23,10 @@ export const requestOTP = async (req, res) => {
       });
     }
 
-    const otp = await generateOTP(phone);
+    const normalizedPhone = normalizePhone(phone);
+    const otp = await generateOTP(normalizedPhone);
 
-    await sendSMS(phone, `Your Smart Hotel OTP is: ${otp}`);
+    await sendSMS(normalizedPhone, `Your Smart Hotel OTP is: ${otp}`);
 
     return res.json({
       ok: true,
@@ -47,7 +54,8 @@ export const verifyOTPController = async (req, res) => {
       email,
     } = req.body;
 
-    const isValid = await verifyOTP(phone, otp);
+    const normalizedPhone = normalizePhone(phone);
+    const isValid = await verifyOTP(normalizedPhone, otp);
 
     if (!isValid) {
       return res.status(400).json({
@@ -57,16 +65,16 @@ export const verifyOTPController = async (req, res) => {
     }
 
     // FIND USER
-    let user = await User.findOne({ phone });
+    let user = await User.findOne({ phone: normalizedPhone });
 
     // AUTO CREATE USER (GUEST SYSTEM)
     if (!user) {
       user = await User.create({
-        phone,
+        phone: normalizedPhone,
         fullName: `${firstName || ""} ${lastName || ""} ${surname || ""}`.trim(),
         email,
         role: "guest",
-        password: phone, // TEMP DEFAULT (mustChangePassword = true)
+        password: normalizedPhone, // TEMP DEFAULT (mustChangePassword = true)
         mustChangePassword: true,
       });
     }
@@ -78,19 +86,19 @@ export const verifyOTPController = async (req, res) => {
         role: user.role,
         phone: user.phone,
       },
-      process.env.JWT_SECRET,
-      { expiresIn: "7d" }
+      process.env.JWT_SECRET
     );
 
     return res.json({
       ok: true,
       token,
-      user,
+      user: user.toObject ? user.toObject() : user,
     });
   } catch (err) {
+    console.error("verifyOTPController error:", err);
     return res.status(500).json({
       ok: false,
-      message: err.message,
+      message: err.message || "Server error verifying OTP",
     });
   }
 };

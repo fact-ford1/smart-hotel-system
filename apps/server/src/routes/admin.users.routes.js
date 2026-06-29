@@ -74,6 +74,29 @@ router.get(
   }
 );
 
+router.delete(
+  "/staff/:id",
+  authMiddleware,
+  requireRole(["admin"]),
+  async (req, res) => {
+    try {
+      const target = await User.findById(req.params.id);
+      if (!target) {
+        return res.status(404).json({ ok: false, message: "Staff member not found" });
+      }
+
+      if (target.role === "admin") {
+        return res.status(400).json({ ok: false, message: "Admin accounts cannot be deleted from this panel" });
+      }
+
+      await User.findByIdAndDelete(req.params.id);
+      return res.json({ ok: true, message: "Receptionist removed" });
+    } catch (err) {
+      return res.status(500).json({ ok: false, message: err.message });
+    }
+  }
+);
+
 router.get(
   "/bookings",
   authMiddleware,
@@ -83,11 +106,18 @@ router.get(
       const bookings = await Booking.find()
         .populate("guestId")
         .populate("roomId")
-        .sort({ createdAt: -1 });
+        .sort({ createdAt: -1 })
+        .lean();
+
+      const bookingsWithLabels = bookings.map((booking) => ({
+        ...booking,
+        roomNumber: booking.roomId?.roomNumber || booking.roomNumber || "",
+        guestName: booking.guestId?.fullName || booking.guestName || "",
+      }));
 
       return res.json({
         ok: true,
-        bookings,
+        bookings: bookingsWithLabels,
       });
     } catch (err) {
       return res.status(500).json({

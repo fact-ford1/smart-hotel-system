@@ -1,24 +1,15 @@
 import express from "express";
 import Tag from "../models/Tag.js";
 import Booking from "../models/Booking.js";
-
-// ✅ ADD THIS
 import { authMiddleware, requireRole } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
 
-
-// =========================
-// ASSIGN RFID TAG
-// Receptionist ONLY 🔐
-// =========================
 router.post(
   "/assign",
   authMiddleware,
-  requireRole("receptionist"),
+  requireRole(["admin", "receptionist"]),
   async (req, res) => {
-    console.log("Assign Route Hit", req.body);
-
     try {
       const { uid, bookingId } = req.body;
 
@@ -54,7 +45,6 @@ router.post(
         ok: true,
         tag,
       });
-
     } catch (err) {
       return res.status(500).json({
         ok: false,

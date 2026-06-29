@@ -287,9 +287,9 @@ const router = express.Router();
 /* =========================
    GET ALL ROOMS
 ========================= */
-router.get("/", authMiddleware, async (req, res) => {
+router.get("/", authMiddleware, requireRole(["admin", "receptionist", "guest"]), async (req, res) => {
   try {
-    const rooms = await Room.find();
+    const rooms = await Room.find({ isDeleted: { $ne: true } }).sort({ roomNumber: 1 });
     res.json({ ok: true, rooms });
   } catch (err) {
     res.status(500).json({ ok: false, message: err.message });
@@ -299,12 +299,42 @@ router.get("/", authMiddleware, async (req, res) => {
 /* =========================
    CREATE ROOM
 ========================= */
-router.post("/", authMiddleware, requireRole("admin"), async (req, res) => {
+router.post("/", authMiddleware, requireRole(["admin"]), async (req, res) => {
   try {
+    const { roomNumber, type, price, facilities, status, maintenance } = req.body;
+    const roomStatus = status || "AVAILABLE";
+    const maintenanceReason = String(maintenance?.reason || req.body.maintenanceReason || "").trim();
+
+    if (!roomNumber) {
+      return res.status(400).json({ ok: false, message: "Room number is required" });
+    }
+
+    if (roomStatus === "MAINTENANCE" && !maintenanceReason) {
+      return res.status(400).json({ ok: false, message: "Maintenance reason is required" });
+    }
+
     const room = await Room.create({
-      ...req.body,
-      images: req.body.images || [],
+      roomNumber,
+      type,
+      price,
+      facilities: Array.isArray(facilities) ? facilities : [],
+      status: roomStatus,
+      images: [],
+      coverImage: "",
+      maintenance: {
+        reason: roomStatus === "MAINTENANCE" ? maintenanceReason : "",
+        startedAt: roomStatus === "MAINTENANCE" ? new Date() : null,
+        resolvedAt: null,
+      },
     });
+
+    const io = getIO();
+    if (io) {
+      io.emit("room-updated", {
+        roomId: room._id,
+        status: room.status,
+      });
+    }
 
     res.json({ ok: true, room });
   } catch (err) {
@@ -356,7 +386,7 @@ router.post(
   "/:id/images",
   authMiddleware,
   requireRole(["admin"]),
-  uploadRoomImages.array("images", 5),
+  uploadRoomImages.array("images", 12),
   async (req, res) => {
     try {
       const room = await Room.findById(req.params.id);
@@ -369,6 +399,10 @@ router.post(
         return res.status(400).json({ ok: false, message: "No images uploaded" });
       }
 
+      if (req.files.length < 5) {
+        return res.status(400).json({ ok: false, message: "Upload at least 5 images" });
+      }
+
       // NEW CLEAN IMAGE ARRAY (ROOM-ISOLATED)
       const newImages = req.files.map(
         (file) => `/uploads/rooms/${file.filename}`
@@ -377,6 +411,7 @@ router.post(
       // IMPORTANT:
       // overwrite ONLY this room's images
       room.images = newImages;
+      room.coverImage = newImages[0];
 
       await room.save();
 
@@ -387,12 +422,14 @@ router.post(
           roomId: room._id,
           status: room.status,
           images: room.images,
+          coverImage: room.coverImage,
         });
       }
 
       res.json({
         ok: true,
         images: room.images,
+        coverImage: room.coverImage,
       });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message });
@@ -403,13 +440,14 @@ router.post(
 /* =========================
    MAINTENANCE MODE
 ========================= */
-router.put(
+router.patch(
   "/:id/maintenance",
   authMiddleware,
   requireRole(["admin", "receptionist"]),
   async (req, res) => {
     try {
       const { reason } = req.body;
+      const maintenanceReason = String(reason || "").trim();
 
       const room = await Room.findById(req.params.id);
 
@@ -417,10 +455,15 @@ router.put(
         return res.status(404).json({ ok: false, message: "Room not found" });
       }
 
+      if (!maintenanceReason) {
+        return res.status(400).json({ ok: false, message: "Maintenance reason is required" });
+      }
+
       room.status = "MAINTENANCE";
       room.maintenance = {
-        reason,
+        reason: maintenanceReason,
         startedAt: new Date(),
+        resolvedAt: null,
       };
 
       await room.save();
@@ -441,12 +484,12 @@ router.put(
 );
 
 /* =========================
-   RETURN TO SERVICE
+   RESTORE ROOM
 ========================= */
-router.put(
-  "/:id/return-service",
+router.patch(
+  "/:id/restore",
   authMiddleware,
-  requireRole(["admin"]),
+  requireRole(["admin", "receptionist"]),
   async (req, res) => {
     try {
       const room = await Room.findById(req.params.id);
@@ -458,6 +501,7 @@ router.put(
       room.status = "AVAILABLE";
       room.maintenance = {
         reason: "",
+        startedAt: room.maintenance?.startedAt || null,
         resolvedAt: new Date(),
       };
 
@@ -496,7 +540,8 @@ router.delete("/:id", authMiddleware, requireRole(["admin"]), async (req, res) =
       });
     }
 
-    await Room.findByIdAndDelete(req.params.id);
+    room.isDeleted = true;
+    await room.save();
 
     const io = getIO();
     if (io) {

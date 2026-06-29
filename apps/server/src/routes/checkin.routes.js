@@ -1,13 +1,11 @@
 import express from "express";
 import Booking from "../models/Booking.js";
 import Room from "../models/Room.js";
-import AccessLog from "../models/AccessLog.js";
 import { authMiddleware, requireRole } from "../middleware/auth.middleware.js";
-// import { io } from "../server.js";
 import { getIO } from "../sockets/index.js";
+import { recordAccessLog } from "../services/accessLog.service.js";
 
 const router = express.Router();
-const io = getIO();
 
 /**
  * CHECK-IN GUEST (RECEPTION ONLY)
@@ -42,12 +40,14 @@ router.post(
       booking.status = "CHECKED_IN";
       await booking.save();
       
-      // Emit socket event for real-time updates
-      io.emit("guestCheckedIn", {
-        bookingId: booking._id,
-        guestName: booking.guestId.fullName,
-        roomNumber: booking.roomId.roomNumber,
-      });
+      const io = getIO();
+      if (io) {
+        io.emit("guestCheckedIn", {
+          bookingId: booking._id,
+          guestName: booking.guestId.fullName,
+          roomNumber: booking.roomId.roomNumber,
+        });
+      }
       
       // 2. Update room
       const room = await Room.findById(booking.roomId._id);
@@ -55,7 +55,7 @@ router.post(
       await room.save();
 
       // 3. Log access
-      await AccessLog.create({
+      await recordAccessLog({
         uid: "MANUAL_CHECKIN",
         bookingId: booking._id,
         guestName: booking.guestId.fullName,

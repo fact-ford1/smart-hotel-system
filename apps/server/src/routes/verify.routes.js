@@ -1,16 +1,12 @@
 import express from "express";
 import Tag from "../models/Tag.js";
 import Booking from "../models/Booking.js";
-import AccessLog from "../models/AccessLog.js";
-// import { io } from "../server.js";
-import { getIO } from "../sockets/index.js";
+import { recordAccessLog } from "../services/accessLog.service.js";
 
 const router = express.Router();
 
-
 router.post("/", async (req, res) => {
   try {
-    const io = getIO();
     const { uid } = req.body;
 
     if (!uid) {
@@ -21,11 +17,10 @@ router.post("/", async (req, res) => {
       });
     }
 
-    // 1. Find tag
     const tag = await Tag.findOne({ uid });
 
     if (!tag || !tag.assignedBookingId) {
-      await AccessLog.create({
+      await recordAccessLog({
         uid,
         status: "DENIED",
         message: "Tag not assigned",
@@ -38,13 +33,12 @@ router.post("/", async (req, res) => {
       });
     }
 
-    // 2. Find booking
     const booking = await Booking.findById(tag.assignedBookingId)
       .populate("roomId")
       .populate("guestId");
 
     if (!booking) {
-      await AccessLog.create({
+      await recordAccessLog({
         uid,
         status: "DENIED",
         message: "Booking not found",
@@ -57,13 +51,15 @@ router.post("/", async (req, res) => {
       });
     }
 
-    // 3. Check cancellation
+    const guestName = booking.guestId?.fullName || "Unknown";
+    const roomNumber = booking.roomId?.roomNumber || "Unknown";
+
     if (booking.status === "CANCELLED") {
-      await AccessLog.create({
+      await recordAccessLog({
         uid,
         bookingId: booking._id,
-        guestName: booking.guestId?.fullName,
-        roomNumber: booking.roomId?.roomNumber,
+        guestName,
+        roomNumber,
         status: "DENIED",
         message: "Booking cancelled",
       });
@@ -75,35 +71,32 @@ router.post("/", async (req, res) => {
       });
     }
 
-const now = new Date();
-const checkIn = new Date(booking.checkInAt);
-const checkOut = new Date(booking.checkOutAt);
+    const now = new Date();
+    const checkIn = new Date(booking.checkInAt);
+    const checkOut = new Date(booking.checkOutAt);
 
-if (now < checkIn || now > checkOut) {
-  await AccessLog.create({
-    uid,
-    bookingId: booking._id,
-    guestName: booking.guestId?.fullName,
-    roomNumber: booking.roomId?.roomNumber,
-    status: "DENIED",
-    message: "Outside booking time window",
-  });
+    if (now < checkIn || now > checkOut) {
+      await recordAccessLog({
+        uid,
+        bookingId: booking._id,
+        guestName,
+        roomNumber,
+        status: "DENIED",
+        message: "Outside booking time window",
+      });
 
-  return res.json({
-    ok: false,
-    access: false,
-    message: "Outside booking time window",
-  });
-}
+      return res.json({
+        ok: false,
+        access: false,
+        message: "Outside booking time window",
+      });
+    }
 
-
-
-    // 4. SUCCESS ACCESS
-    await AccessLog.create({
+    await recordAccessLog({
       uid,
       bookingId: booking._id,
-      guestName: booking.guestId?.fullName,
-      roomNumber: booking.roomId?.roomNumber,
+      guestName,
+      roomNumber,
       status: "GRANTED",
       message: "Access granted",
     });
@@ -113,22 +106,11 @@ if (now < checkIn || now > checkOut) {
       access: true,
       message: "ACCESS GRANTED",
       data: {
-        guest: booking.guestId?.fullName,
-        room: booking.roomId?.roomNumber,
+        guest: guestName,
+        room: roomNumber,
         status: booking.status,
       },
     });
-
-
-    io.emit("access-log", {
-      uid,
-      status: "GRANTED",
-      guest: booking.guestId?.fullName,
-      room: booking.roomId?.roomNumber,
-      time: new Date(),
-    })
-
-
   } catch (err) {
     return res.status(500).json({
       ok: false,

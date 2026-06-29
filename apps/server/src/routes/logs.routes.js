@@ -1,19 +1,13 @@
 import express from "express";
 import AccessLog from "../models/AccessLog.js";
-// import { io } from "../server.js";
-import { getIO } from "../sockets/index.js";
+import { authMiddleware, requireRole } from "../middleware/auth.middleware.js";
+import { recordAccessLog } from "../services/accessLog.service.js";
 
 const router = express.Router();
-const io = getIO();
-/**
- * CREATE LOG (example endpoint)
- */
+
 router.post("/", async (req, res) => {
   try {
-    const log = await AccessLog.create(req.body);
-
-    // ✅ REAL-TIME EMIT (CORRECT PLACE)
-    io.emit("access-log", log);
+    const log = await recordAccessLog(req.body);
 
     return res.json({
       ok: true,
@@ -27,12 +21,16 @@ router.post("/", async (req, res) => {
   }
 });
 
-/**
- * GET LOGS
- */
-router.get("/", async (req, res) => {
+router.get("/", authMiddleware, requireRole(["admin", "receptionist"]), async (req, res) => {
   try {
     const logs = await AccessLog.find()
+      .populate({
+        path: "bookingId",
+        populate: [
+          { path: "roomId", select: "roomNumber type" },
+          { path: "guestId", select: "fullName email phone" },
+        ],
+      })
       .sort({ createdAt: -1 })
       .limit(100);
 

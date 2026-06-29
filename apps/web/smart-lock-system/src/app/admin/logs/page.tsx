@@ -1,39 +1,61 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { adminFetch } from "@/lib/adminFetch";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode, type SVGProps } from "react";
 import { io } from "socket.io-client";
+import useAuthGuard from "@/hooks/useAuthGuard";
+import { adminFetch } from "@/lib/adminFetch";
+
+type AccessLog = {
+  _id?: string;
+  uid?: string;
+  guestName?: string;
+  guest?: string;
+  roomNumber?: string;
+  room?: string;
+  status?: string;
+  message?: string;
+  createdAt?: string;
+  time?: string;
+  bookingId?: {
+    roomId?: { roomNumber?: string };
+    guestId?: { fullName?: string };
+  };
+};
 
 export default function AdminLogsPage() {
-  const [logs, setLogs] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  useAuthGuard("admin");
 
-  // ---------------- LOAD LOGS ----------------
+  const [logs, setLogs] = useState<AccessLog[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
   async function loadLogs() {
     setLoading(true);
+    setError(null);
 
     const res = await adminFetch("/admin/logs");
 
     if (res?.ok) {
-      setLogs(res.logs || []);
+      const incoming = Array.isArray(res.logs) ? res.logs : Array.isArray(res.data) ? res.data : [];
+      setLogs(incoming);
+    } else {
+      setLogs([]);
+      setError(res?.message || "Unable to load access logs.");
     }
 
     setLoading(false);
   }
 
-  // ---------------- REAL-TIME SOCKET ----------------
   useEffect(() => {
-    loadLogs();
+    void loadLogs();
 
     const socket = io("http://localhost:5000");
 
-    socket.on("connect", () => {
-      console.log("📡 Connected to live logs system");
-    });
-
-    // 🔥 LIVE LOG UPDATE
-    socket.on("access-log", (newLog) => {
-      setLogs((prev) => [newLog, ...prev]);
+    socket.on("access-log", (newLog: AccessLog) => {
+      setLogs((prev) => {
+        if (newLog._id && prev.some((log) => log._id === newLog._id)) return prev;
+        return [newLog, ...prev].slice(0, 100);
+      });
     });
 
     return () => {
@@ -41,72 +63,67 @@ export default function AdminLogsPage() {
     };
   }, []);
 
-  // ---------------- FILTER HELPERS ----------------
-  const successLogs = logs.filter((l) => l.status === "GRANTED");
-  const failedLogs = logs.filter((l) => l.status === "DENIED");
+  const counts = useMemo(() => {
+    const granted = logs.filter((log) => normalizeStatus(log.status) === "GRANTED").length;
+    const denied = logs.filter((log) => normalizeStatus(log.status) === "DENIED").length;
+    return { total: logs.length, granted, denied };
+  }, [logs]);
 
   return (
     <div style={styles.container}>
-      <h1 style={styles.title}>📊 Access Logs (Live)</h1>
-
-      {/* SUMMARY CARDS */}
-      <div style={styles.summaryRow}>
-        <div style={styles.card}>
-          <h3>Total Logs</h3>
-          <p>{logs.length}</p>
+      <div style={styles.header}>
+        <div style={styles.titleRow}>
+          <ActivityIcon />
+          <div>
+            <p style={styles.eyebrow}>Door access records</p>
+            <h1 style={styles.title}>Access logs</h1>
+          </div>
         </div>
-
-        <div style={{ ...styles.card, background: "#dcfce7" }}>
-          <h3>Granted Access</h3>
-          <p>{successLogs.length}</p>
-        </div>
-
-        <div style={{ ...styles.card, background: "#fee2e2" }}>
-          <h3>Denied Access</h3>
-          <p>{failedLogs.length}</p>
-        </div>
+        <button onClick={() => void loadLogs()} style={styles.refreshBtn}>
+          <RefreshIcon />
+          <span>Refresh</span>
+        </button>
       </div>
 
-      {/* REFRESH BUTTON */}
-      <button onClick={loadLogs} style={styles.refreshBtn}>
-        🔄 Refresh Logs
-      </button>
+      <div style={styles.summaryRow}>
+        <SummaryCard icon={<ShieldIcon />} label="Total records" value={counts.total} />
+        <SummaryCard icon={<CheckIcon />} label="Granted" value={counts.granted} tone="success" />
+        <SummaryCard icon={<AlertIcon />} label="Denied" value={counts.denied} tone="danger" />
+      </div>
 
-      {/* LOG LIST */}
+      {error ? <div style={styles.error}>{error}</div> : null}
+
       <div style={styles.logContainer}>
         {loading ? (
-          <p>Loading logs...</p>
+          <div style={styles.emptyState}>Loading logs...</div>
         ) : logs.length === 0 ? (
-          <p>No logs found</p>
+          <div style={styles.emptyState}>No access records found.</div>
         ) : (
-          logs.map((log) => {
-            const isGranted = log.status === "GRANTED";
+          logs.map((log, index) => {
+            const status = normalizeStatus(log.status);
+            const isGranted = status === "GRANTED";
 
             return (
-              <div key={log._id || Math.random()} style={styles.logCard}>
-                <div style={styles.row}>
-                  <p><b>UID:</b> {log.uid}</p>
-
-                  <span
-                    style={{
-                      ...styles.badge,
-                      background: isGranted ? "#16a34a" : "#dc2626",
-                    }}
-                  >
-                    {log.status}
+              <article key={log._id || `${log.uid}-${getLogTime(log)}-${index}`} style={styles.logCard}>
+                <div style={styles.logTopRow}>
+                  <div style={styles.logTitleGroup}>
+                    {isGranted ? <CheckIcon /> : <AlertIcon />}
+                    <div>
+                      <h2 style={styles.logTitle}>{log.message || "Access event"}</h2>
+                      <p style={styles.logMeta}>{getLogTime(log)}</p>
+                    </div>
+                  </div>
+                  <span style={{ ...styles.badge, ...(isGranted ? styles.badgeGranted : styles.badgeDenied) }}>
+                    {status || "UNKNOWN"}
                   </span>
                 </div>
 
-                <p><b>Guest:</b> {log.guestName || "Unknown"}</p>
-                <p><b>Room:</b> {log.roomNumber || "N/A"}</p>
-                <p><b>Message:</b> {log.message}</p>
-
-                <p style={styles.time}>
-                  {log.createdAt
-                    ? new Date(log.createdAt).toLocaleString()
-                    : ""}
-                </p>
-              </div>
+                <div style={styles.detailGrid}>
+                  <Detail label="UID" value={log.uid || "-"} />
+                  <Detail label="Guest" value={getGuestName(log)} />
+                  <Detail label="Room" value={getRoomNumber(log)} />
+                </div>
+              </article>
             );
           })
         )}
@@ -115,73 +132,128 @@ export default function AdminLogsPage() {
   );
 }
 
-/* ---------------- STYLES ---------------- */
+function SummaryCard({
+  icon,
+  label,
+  value,
+  tone,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: number;
+  tone?: "success" | "danger";
+}) {
+  return (
+    <div
+      style={{
+        ...styles.card,
+        ...(tone === "success" ? styles.successCard : {}),
+        ...(tone === "danger" ? styles.dangerCard : {}),
+      }}
+    >
+      <div style={styles.cardLabel}>
+        {icon}
+        <span>{label}</span>
+      </div>
+      <div style={styles.cardValue}>{value}</div>
+    </div>
+  );
+}
 
-const styles: any = {
-  container: {
-    padding: 20,
-    background: "#f8fafc",
-    minHeight: "100vh",
-    color: "#111",
-  },
+function Detail({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <div style={styles.detailLabel}>{label}</div>
+      <div style={styles.detailValue}>{value}</div>
+    </div>
+  );
+}
 
-  title: {
-    marginBottom: 20,
-  },
+function normalizeStatus(status?: string) {
+  return String(status || "").toUpperCase();
+}
 
-  summaryRow: {
-    display: "flex",
-    gap: 15,
-    marginBottom: 20,
-  },
+function getGuestName(log: AccessLog) {
+  return log.guestName || log.guest || log.bookingId?.guestId?.fullName || "Unknown";
+}
 
-  card: {
-    flex: 1,
-    background: "#fff",
-    padding: 15,
-    borderRadius: 12,
-    boxShadow: "0 2px 10px rgba(0,0,0,0.05)",
-  },
+function getRoomNumber(log: AccessLog) {
+  return log.roomNumber || log.room || log.bookingId?.roomId?.roomNumber || "Unknown";
+}
 
-  refreshBtn: {
-    padding: "10px 15px",
-    background: "#2563eb",
-    color: "white",
-    border: "none",
-    borderRadius: 8,
-    marginBottom: 20,
-    cursor: "pointer",
-  },
+function getLogTime(log: AccessLog) {
+  const value = log.createdAt || log.time;
+  return value ? new Date(value).toLocaleString() : "Time not recorded";
+}
 
-  logContainer: {
-    display: "flex",
-    flexDirection: "column",
-    gap: 12,
-  },
+function ActivityIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M3 12h4l2-4 4 8 2-4h6" />
+    </svg>
+  );
+}
 
-  logCard: {
-    background: "#fff",
-    padding: 15,
-    borderRadius: 12,
-    borderLeft: "6px solid #2563eb",
-  },
+function ShieldIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6l7-3z" />
+    </svg>
+  );
+}
 
-  row: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
+function CheckIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  );
+}
 
-  badge: {
-    color: "white",
-    padding: "4px 8px",
-    borderRadius: 6,
-    fontSize: 12,
-  },
+function AlertIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M12 9v4" />
+      <path d="M12 17h.01" />
+      <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+    </svg>
+  );
+}
 
-  time: {
-    marginTop: 8,
-    fontSize: 12,
-    color: "gray",
-  },
+function RefreshIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M21 12a9 9 0 1 1-3-6.7" />
+      <path d="M21 3v6h-6" />
+    </svg>
+  );
+}
+
+const styles: Record<string, CSSProperties> = {
+  container: { padding: 20, background: "#f8fafc", minHeight: "100vh", color: "#0f172a" },
+  header: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 16 },
+  titleRow: { display: "flex", alignItems: "center", gap: 10 },
+  eyebrow: { margin: "0 0 4px", color: "#2563eb", fontSize: 12, fontWeight: 800, textTransform: "uppercase" },
+  title: { margin: 0, fontSize: 28, fontWeight: 900 },
+  summaryRow: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, marginBottom: 18 },
+  card: { background: "#fff", padding: 15, borderRadius: 8, border: "1px solid #e2e8f0", boxShadow: "0 6px 18px rgba(15,23,42,0.05)" },
+  successCard: { background: "#ecfdf5", borderColor: "#bbf7d0" },
+  dangerCard: { background: "#fef2f2", borderColor: "#fecaca" },
+  cardLabel: { display: "flex", alignItems: "center", gap: 8, color: "#475569", fontSize: 13, fontWeight: 800 },
+  cardValue: { marginTop: 8, fontSize: 26, fontWeight: 900 },
+  refreshBtn: { display: "inline-flex", alignItems: "center", gap: 8, padding: "10px 12px", background: "#2563eb", color: "white", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: 800 },
+  logContainer: { display: "flex", flexDirection: "column", gap: 12 },
+  logCard: { background: "#fff", padding: 15, borderRadius: 8, border: "1px solid #e2e8f0", boxShadow: "0 6px 18px rgba(15,23,42,0.04)" },
+  logTopRow: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 },
+  logTitleGroup: { display: "flex", gap: 10, alignItems: "flex-start" },
+  logTitle: { margin: 0, fontSize: 15, fontWeight: 900 },
+  logMeta: { margin: "4px 0 0", color: "#64748b", fontSize: 12 },
+  badge: { color: "white", padding: "5px 8px", borderRadius: 8, fontSize: 12, fontWeight: 900 },
+  badgeGranted: { background: "#16a34a" },
+  badgeDenied: { background: "#dc2626" },
+  detailGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12, marginTop: 14 },
+  detailLabel: { color: "#64748b", fontSize: 11, fontWeight: 900, textTransform: "uppercase" },
+  detailValue: { marginTop: 3, color: "#0f172a", fontSize: 14, fontWeight: 800 },
+  emptyState: { background: "#fff", border: "1px dashed #cbd5e1", borderRadius: 8, padding: 18, color: "#64748b" },
+  error: { marginBottom: 12, border: "1px solid #fecaca", borderRadius: 8, padding: "10px 12px", background: "#fef2f2", color: "#991b1b", fontWeight: 800 },
 };

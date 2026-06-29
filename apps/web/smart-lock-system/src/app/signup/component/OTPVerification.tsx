@@ -11,6 +11,7 @@ type OTPVerificationProps = {
   lastName: string;
   surname: string;
   email: string;
+  roomId: string;
   onBack: () => void;
 };
 
@@ -20,6 +21,7 @@ export default function OTPVerification({
   lastName,
   surname,
   email,
+  roomId,
   onBack,
 }: OTPVerificationProps) {
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
@@ -100,6 +102,7 @@ export default function OTPVerification({
 
       localStorage.setItem("token", data.token);
       localStorage.setItem("role", data.user?.role || "guest");
+      localStorage.setItem("user", JSON.stringify(data.user));
       localStorage.setItem(
         "guest_user",
         JSON.stringify({
@@ -111,7 +114,8 @@ export default function OTPVerification({
           phone,
         })
       );
-      window.location.assign("/booking");
+      const redirectUrl = roomId ? `/booking?roomId=${roomId}` : "/rooms";
+      window.location.assign(redirectUrl);
     } catch {
       setError("Unable to verify OTP");
     } finally {

@@ -2,13 +2,11 @@ import express from "express";
 import Booking from "../models/Booking.js";
 import User from "../models/User.js";
 import Room from "../models/Room.js";
+import bcrypt from "bcryptjs";
 import { authMiddleware, requireRole } from "../middleware/auth.middleware.js";
-import { createBooking } from "../controllers/booking.controller.js";
 
 const router = express.Router();
 
-
-router.post("/", createBooking);
 /**
  * CREATE BOOKING (PUBLIC - GUEST FLOW)
  */
@@ -110,6 +108,31 @@ router.delete(
   }
 );
 
+/**
+ * GET GUEST'S BOOKINGS (AUTHENTICATED GUESTS)
+ */
+router.get("/my-bookings", authMiddleware, async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const bookings = await Booking.find({ guestId: userId })
+      .populate("roomId")
+      .sort({ createdAt: -1 });
+
+    res.json({
+      ok: true,
+      bookings,
+    });
+  } catch (err) {
+    res.status(500).json({
+      ok: false,
+      message: err.message,
+    });
+  }
+});
+
+/**
+ * GET ALL BOOKINGS (ADMIN & RECEPTIONIST ONLY)
+ */
 router.get("/", authMiddleware, requireRole(["admin", "receptionist"]), async (req, res) => {
   try {
     const bookings = await Booking.find()

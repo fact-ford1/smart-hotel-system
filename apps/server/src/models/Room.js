@@ -1,37 +1,41 @@
 import mongoose from "mongoose";
 
 const roomSchema = new mongoose.Schema(
-{
-  roomNumber: String,
-  type: String,
-  price: Number,
-
-  status: {
+  {
+    roomNumber: String,
     type: String,
-    enum: ["AVAILABLE", "OCCUPIED", "MAINTENANCE", "OUT_OF_SERVICE"],
-    default: "AVAILABLE",
+    price: Number,
+
+    status: {
+      type: String,
+      enum: ["AVAILABLE", "OCCUPIED", "MAINTENANCE", "OUT_OF_SERVICE"],
+      default: "AVAILABLE",
+    },
+
+    facilities: [String],
+
+    images: {
+      type: [String],
+      default: [],
+    },
+
+    coverImage: {
+      type: String,
+      default: "",
+    },
+
+    maintenance: {
+      reason: String,
+      startedAt: Date,
+      resolvedAt: Date,
+    },
+
+    isDeleted: {
+      type: Boolean,
+      default: false,
+    },
   },
-
-  facilities: [String],
-
-  images: [String], // 🔥 NEW
-
-  maintenance: {
-    reason: String,
-    startedAt: Date,
-    resolvedAt: Date,
-  },
-
-  isDeleted: {
-    type: Boolean,
-    default: false,
-  },
-  
-  images: {
-  type: [String],
-  default: [],
-},
-}
+  { timestamps: true }
 );
 
 export default mongoose.model("Room", roomSchema);

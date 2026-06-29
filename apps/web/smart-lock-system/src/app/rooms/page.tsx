@@ -277,14 +277,33 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { adminFetch } from "@/lib/adminFetch";
 import { io } from "socket.io-client";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 
+const API_BASE = "http://localhost:5000";
+
+type RoomRecord = {
+  _id: string;
+  roomNumber?: string | number;
+  type?: string;
+  price?: number;
+  status?: string;
+  images?: string[];
+  coverImage?: string;
+};
+
+type RoomUpdatePayload = {
+  roomId: string;
+  status?: string;
+  images?: string[];
+  coverImage?: string;
+};
+
 export default function HomePage() {
-  const [rooms, setRooms] = useState<any[]>([]);
+  const [rooms, setRooms] = useState<RoomRecord[]>([]);
   const [filter, setFilter] = useState("ALL");
   const [loading, setLoading] = useState(true);
 
@@ -304,11 +323,16 @@ export default function HomePage() {
 
     const socket = io("http://localhost:5000");
 
-    socket.on("room-updated", (data) => {
+    socket.on("room-updated", (data: RoomUpdatePayload) => {
       setRooms((prev) =>
         prev.map((room) =>
           room._id === data.roomId
-            ? { ...room, status: data.status }
+            ? {
+                ...room,
+                status: data.status ?? room.status,
+                images: data.images ?? room.images,
+                coverImage: data.coverImage ?? room.coverImage,
+              }
             : room
         )
       );
@@ -321,6 +345,14 @@ export default function HomePage() {
     filter === "ALL"
       ? rooms
       : rooms.filter((r) => r.status === filter);
+
+  const getRoomImage = (room: RoomRecord) => {
+    const image = room.coverImage || room.images?.[0];
+    if (!image) return "/hotel/default-room.jpg";
+    if (image.startsWith("http")) return image;
+    if (image.startsWith("/uploads")) return `${API_BASE}${image}`;
+    return image;
+  };
 
   return (
     <div style={styles.page}>
@@ -362,13 +394,10 @@ export default function HomePage() {
             {/* IMAGE */}
             <div style={styles.imageWrap}>
               <Image
-                src={
-                  room.images?.[0]
-                    ? `http://localhost:5000${room.images[0]}`
-                    : "/hotel/default-room.jpg"
-                }
-                alt={room.type}
+                src={getRoomImage(room)}
+                alt={room.type || "Hotel room"}
                 fill
+                unoptimized
                 style={styles.image}
               />
 
@@ -415,7 +444,14 @@ export default function HomePage() {
 
 /* ================= LEVEL 3 ANIMATED UI ================= */
 
-const styles: any = {
+type StatusStyle = (status?: string) => CSSProperties;
+
+type RoomStyles = Record<string, CSSProperties> & {
+  pulse: StatusStyle;
+  badge: StatusStyle;
+};
+
+const styles: RoomStyles = {
   page: {
     minHeight: "100vh",
     background:
@@ -503,7 +539,7 @@ const styles: any = {
     gap: 8,
   },
 
-  pulse: (status: string) => ({
+  pulse: (status?: string) => ({
     width: 10,
     height: 10,
     borderRadius: "50%",
@@ -522,12 +558,17 @@ const styles: any = {
     animation: "pulse 1.5s infinite",
   }),
 
-  badge: (status: string) => ({
+  badge: (status?: string) => ({
     fontSize: 11,
     fontWeight: 700,
     padding: "4px 10px",
     borderRadius: 999,
-    background: "rgba(0,0,0,0.4)",
+    background:
+      status === "AVAILABLE"
+        ? "rgba(22,163,74,0.9)"
+        : status === "MAINTENANCE"
+        ? "rgba(245,158,11,0.9)"
+        : "rgba(0,0,0,0.4)",
     backdropFilter: "blur(10px)",
   }),
 

@@ -63,11 +63,10 @@ const userSchema = new mongoose.Schema(
 );
 
 // AUTO-GENERATE fullName FOR COMPATIBILITY
-userSchema.pre("save", function (next) {
+userSchema.pre("save", async function () {
   if (!this.fullName && (this.firstName || this.lastName || this.surname)) {
     this.fullName = `${this.firstName || ""} ${this.lastName || ""} ${this.surname || ""}`.trim();
   }
-  next();
 });
 
 export default mongoose.model("User", userSchema);

@@ -1157,15 +1157,24 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { adminFetch } from "@/lib/adminFetch";
+
+type RoomRecord = {
+  _id: string;
+  roomNumber?: string | number;
+  type?: string;
+  price?: number;
+  status?: string;
+  images?: string[];
+};
 
 export default function RoomDetailsPage() {
   const { id } = useParams();
   const router = useRouter();
 
-  const [room, setRoom] = useState<any>(null);
+  const [room, setRoom] = useState<RoomRecord | null>(null);
   const [currentImage, setCurrentImage] = useState(0);
 
   // LOAD ROOM
@@ -1193,6 +1202,7 @@ export default function RoomDetailsPage() {
 
       if (res?.ok && Array.isArray(res.rooms)) {
         const found = res.rooms.find(
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           (r: any) => String(r._id) === String(id) // ✅ FIX HERE
         );
 
@@ -1226,8 +1236,12 @@ export default function RoomDetailsPage() {
       ? room.images
       : ["/hotel/default-room.jpg"];
 
-  const getImage = (img: string) =>
-    img?.startsWith("http") ? img : img;
+  const getImage = (img: string) => {
+    if (!img) return "/hotel/default-room.jpg";
+    if (img.startsWith("http")) return img;
+    if (img.startsWith("/uploads")) return `http://localhost:5000${img}`;
+    return img;
+  };
 
   const next = () =>
     setCurrentImage((p) => (p + 1) % images.length);
@@ -1245,6 +1259,7 @@ export default function RoomDetailsPage() {
 
         <img
           src={getImage(images[currentImage])}
+          alt={room.type || "Hotel room"}
           style={styles.heroImg}
         />
 
@@ -1300,6 +1315,7 @@ export default function RoomDetailsPage() {
               <img
                 key={i}
                 src={getImage(img)}
+                alt={`Room ${room.roomNumber || ""} image ${i + 1}`}
                 onClick={() => setCurrentImage(i)}
                 style={{
                   ...styles.thumb,
@@ -1358,7 +1374,14 @@ export default function RoomDetailsPage() {
 
 /* ================= STYLES ================= */
 
-const styles: any = {
+type StatusStyle = (status?: string) => CSSProperties;
+
+type RoomDetailStyles = Record<string, CSSProperties> & {
+  status: StatusStyle;
+  bookBtn: StatusStyle;
+};
+
+const styles: RoomDetailStyles = {
 
   page: {
     background: "#0b1220",
@@ -1530,7 +1553,7 @@ const styles: any = {
     gap: 5,
   },
 
-  status: (status: string) => ({
+  status: (status?: string) => ({
     marginTop: 15,
     padding: "6px 10px",
     borderRadius: 10,
@@ -1543,7 +1566,7 @@ const styles: any = {
     width: "fit-content",
   }),
 
-  bookBtn: (status: string) => ({
+  bookBtn: (status?: string) => ({
     marginTop: 20,
     width: "100%",
     padding: 14,

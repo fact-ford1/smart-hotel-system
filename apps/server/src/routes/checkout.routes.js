@@ -1,13 +1,11 @@
 import express from "express";
 import Booking from "../models/Booking.js";
 import Room from "../models/Room.js";
-import AccessLog from "../models/AccessLog.js";
 import { authMiddleware, requireRole } from "../middleware/auth.middleware.js";
-// import { io } from "../server.js";
 import { getIO } from "../sockets/index.js";
+import { recordAccessLog } from "../services/accessLog.service.js";
 
 const router = express.Router();
-const io = getIO();
 /**
  * CHECK-OUT GUEST (RECEPTION ONLY)
  */
@@ -43,10 +41,13 @@ router.post(
 
       await booking.save();
 
-      io.emit("occupancy-updated", {
-        type: "CHECK_OUT",
-        bookingId: booking._id,
-      });
+      const io = getIO();
+      if (io) {
+        io.emit("occupancy-updated", {
+          type: "CHECK_OUT",
+          bookingId: booking._id,
+        });
+      }
 
       // 2. Free room
       const room = await Room.findById(booking.roomId._id);
@@ -54,7 +55,7 @@ router.post(
       await room.save();
 
       // 3. Log checkout
-      await AccessLog.create({
+      await recordAccessLog({
         uid: "MANUAL_CHECKOUT",
         bookingId: booking._id,
         guestName: booking.guestId.fullName,

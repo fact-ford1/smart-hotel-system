@@ -80,20 +80,20 @@
 //   }
 // }
 
-import { logout, getToken } from "./auth";
+import { getToken } from "./auth";
 
-export async function adminFetch(url: string, options: any = {}) {
+export async function adminFetch(url: string, options: RequestInit = {}) {
   try {
     const token = getToken();
+    const headers = new Headers(options.headers || {});
 
-    const headers: any = {
-      "Content-Type": "application/json",
-      ...options.headers,
-    };
+    if (!headers.has("Content-Type")) {
+      headers.set("Content-Type", "application/json");
+    }
 
     // ONLY ADD AUTH HEADER IF TOKEN EXISTS
     if (token) {
-      headers.Authorization = `Bearer ${token}`;
+      headers.set("Authorization", `Bearer ${token}`);
     }
 
     const res = await fetch(`http://localhost:5000${url}`, {
@@ -103,14 +103,13 @@ export async function adminFetch(url: string, options: any = {}) {
 
     const data = await res.json().catch(() => null);
 
-    // HANDLE AUTH FAILURES PROPERLY
+    // Keep the existing session intact until the user explicitly logs out.
     if (res.status === 401 || res.status === 403) {
-      logout();
-      return { ok: false, message: "Unauthorized" };
+      return { ok: false, message: "Unauthorized", status: res.status };
     }
 
     return data || { ok: false, message: "Invalid response" };
-  } catch (err) {
+  } catch {
     return {
       ok: false,
       message: "Network error",

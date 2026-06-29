@@ -6,178 +6,59 @@ import toast from "react-hot-toast";
 
 export default function CheckInPage() {
   const [bookings, setBookings] = useState<any[]>([]);
-  const [uid, setUid] = useState("");
-
-  useEffect(() => {
-    loadBookings();
-  }, []);
 
   async function loadBookings() {
     const res = await adminFetch("/bookings");
     if (res?.ok) setBookings(res.bookings || []);
   }
 
-  // =========================
-  // CHECK-IN (CONFIRMED)
-  // =========================
-  async function checkIn(bookingId: string) {
-    const confirmAction = confirm(
-      "Are you sure you want to CHECK-IN this guest?"
-    );
+  useEffect(() => {
+    void loadBookings();
+  }, []);
 
-    if (!confirmAction) return;
+  async function handleCheckIn(bookingId: string) {
+    const res = await adminFetch(`/checkin/${bookingId}`, { method: "POST" });
 
-    try {
-      const res = await adminFetch(`/checkin/${bookingId}`, {
-        method: "POST",
-        body: JSON.stringify({ uid }),
-      });
-
-      if (res?.ok) {
-        toast.success("CHECK-IN SUCCESSFUL");
-        loadBookings();
-      } else {
-        toast.error(res?.message || "Check-in failed");
-      }
-    } catch (err) {
-      toast.error("Server error");
-    }
-  }
-
-  // =========================
-  // DELETE BOOKING (SAFE)
-  // =========================
-  async function deleteBooking(bookingId: string) {
-    const confirmDelete = confirm(
-      "⚠ Are you sure you want to DELETE this booking? This cannot be undone."
-    );
-
-    if (!confirmDelete) return;
-
-    try {
-      const res = await adminFetch(`/bookings/${bookingId}`, {
-        method: "DELETE",
-      });
-
-      if (res?.ok) {
-        toast.success("Booking deleted");
-        loadBookings();
-      } else {
-        toast.error(res?.message || "Delete failed");
-      }
-    } catch (err) {
-      toast.error("Server error");
-    }
-  }
-
-  // =========================
-  // QUICK EDIT RFID
-  // =========================
-  async function updateUID(bookingId: string) {
-    const newUid = prompt("Enter new RFID UID:");
-
-    if (!newUid) return;
-
-    try {
-      const res = await adminFetch(`/checkin/${bookingId}`, {
-        method: "POST",
-        body: JSON.stringify({ uid: newUid }),
-      });
-
-      if (res?.ok) {
-        toast.success("RFID updated & check-in processed");
-        loadBookings();
-      } else {
-        toast.error(res?.message || "Update failed");
-      }
-    } catch (err) {
-      toast.error("Server error");
+    if (res?.ok) {
+      toast.success("Check-in completed");
+      await loadBookings();
+    } else {
+      toast.error(res?.message || "Check-in failed");
     }
   }
 
   return (
-    <div style={{ padding: 20 }}>
-      <h1>Guest Check-In</h1>
-
-      <input
-        placeholder="RFID UID (optional)"
-        value={uid}
-        onChange={(e) => setUid(e.target.value)}
-        style={{
-          padding: 10,
-          border: "1px solid #ccc",
-          borderRadius: 6,
-          width: 250,
-          marginBottom: 20,
-        }}
-      />
-
-      {bookings.map((b: any) => (
-        <div
-          key={b._id}
-          style={{
-            padding: 15,
-            marginBottom: 12,
-            border: "1px solid #ddd",
-            borderRadius: 10,
-            background: "#fff",
-            color: "black"
-          }}
-        >
-          <p><b>Guest:</b> {b.guestId?.fullName}</p>
-          <p><b>Room:</b> {b.roomId?.roomNumber}</p>
-          <p><b>Status:</b> {b.status}</p>
-
-          {/* ================= BUTTONS ================= */}
-          <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
-            
-            {/* CHECK-IN */}
-            <button
-              onClick={() => checkIn(b._id)}
-              style={{
-                padding: "8px 12px",
-                background: "green",
-                color: "white",
-                border: "none",
-                borderRadius: 6,
-                cursor: "pointer",
-              }}
-            >
-              Check-In
-            </button>
-
-            {/* UPDATE RFID */}
-            <button
-              onClick={() => updateUID(b._id)}
-              style={{
-                padding: "8px 12px",
-                background: "#2563eb",
-                color: "white",
-                border: "none",
-                borderRadius: 6,
-                cursor: "pointer",
-              }}
-            >
-              Update RFID
-            </button>
-
-            {/* DELETE */}
-            <button
-              onClick={() => deleteBooking(b._id)}
-              style={{
-                padding: "8px 12px",
-                background: "red",
-                color: "white",
-                border: "none",
-                borderRadius: 6,
-                cursor: "pointer",
-              }}
-            >
-              Delete
-            </button>
-          </div>
+    <div style={{ display: "grid", gap: 16 }}>
+      <div style={styles.hero}>
+        <div>
+          <p style={styles.eyebrow}>Arrival control</p>
+          <h1 style={{ margin: 0 }}>Check-in queue</h1>
+          <p style={{ margin: "6px 0 0", color: "#64748b" }}>Confirm bookings and complete arrivals directly from this panel.</p>
         </div>
-      ))}
+      </div>
+
+      {bookings.filter((b) => b.status === "CONFIRMED").length === 0 ? (
+        <div style={styles.card}>No guests are waiting for check-in.</div>
+      ) : (
+        bookings.filter((b) => b.status === "CONFIRMED").map((b) => (
+          <div key={b._id} style={styles.card}>
+            <div>
+              <strong>{b.guestId?.fullName || "Guest"}</strong>
+              <div style={styles.meta}>Room {b.roomId?.roomNumber || "—"}</div>
+              <div style={styles.meta}>Status: {b.status}</div>
+            </div>
+            <button onClick={() => void handleCheckIn(b._id)} style={styles.primaryBtn}>Check In</button>
+          </div>
+        ))
+      )}
     </div>
   );
 }
+
+const styles: Record<string, any> = {
+  hero: { background: "white", borderRadius: 18, padding: 20, boxShadow: "0 10px 24px rgba(15, 23, 42, 0.06)" },
+  eyebrow: { color: "#4169E1", fontWeight: 700, margin: 0, letterSpacing: "0.16em", textTransform: "uppercase", fontSize: 12 },
+  card: { background: "white", borderRadius: 18, padding: 18, boxShadow: "0 10px 24px rgba(15, 23, 42, 0.06)", display: "flex", justifyContent: "space-between", alignItems: "center" },
+  meta: { color: "#64748b", fontSize: 13, marginTop: 4 },
+  primaryBtn: { border: "none", background: "#2563eb", color: "white", padding: "8px 12px", borderRadius: 10, cursor: "pointer" },
+};

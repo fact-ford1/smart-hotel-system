@@ -60,8 +60,7 @@ app.use("/admin", adminUsersRoutes);
 
 //========================
 //Upload
-
-
+app.use("/uploads", express.static(path.join(path.dirname(fileURLToPath(import.meta.url)), "uploads")));
 
 // ======================
 // SERVER

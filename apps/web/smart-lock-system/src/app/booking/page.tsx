@@ -12,6 +12,7 @@ type Room = {
   type?: string;
   price?: number;
   images?: string[];
+  coverImage?: string;
 };
 
 type GuestUser = {
@@ -29,7 +30,7 @@ export default function BookingPage() {
     if (typeof window === "undefined") return { fullName: "", phone: "", email: "" };
 
     try {
-      const savedGuest = localStorage.getItem("guest_user");
+      const savedGuest = localStorage.getItem("guest_user") || localStorage.getItem("user");
       if (!savedGuest) return { fullName: "", phone: "", email: "" };
       const parsedGuest = JSON.parse(savedGuest) as GuestUser;
       return {
@@ -49,8 +50,8 @@ export default function BookingPage() {
   const [authReady] = useState(() => {
     if (typeof window === "undefined") return false;
     const token = localStorage.getItem("token");
-    const savedGuest = localStorage.getItem("guest_user");
-    return Boolean(token && savedGuest);
+    const role = localStorage.getItem("role");
+    return Boolean(token && role === "guest");
   });
 
   const [fullName, setFullName] = useState(getGuestFromStorage().fullName);
@@ -67,9 +68,9 @@ export default function BookingPage() {
 
   useEffect(() => {
     if (!authReady && typeof window !== "undefined") {
-      router.replace("/signup");
+      router.replace(roomId ? `/signup?roomId=${roomId}` : "/signup");
     }
-  }, [authReady, router]);
+  }, [authReady, roomId, router]);
 
   useEffect(() => {
     if (authReady) {
@@ -88,6 +89,14 @@ export default function BookingPage() {
   }
 
   const totalPrice = calculateDays() * (room?.price || 0);
+
+  const getRoomImage = () => {
+    const image = room?.coverImage || room?.images?.[0];
+    if (!image) return "/hotel/default-room.jpg";
+    if (image.startsWith("http")) return image;
+    if (image.startsWith("/uploads")) return `http://localhost:5000${image}`;
+    return image;
+  };
 
   async function handleBooking() {
     if (!checkIn || !checkOut) return alert("Please select your stay dates");
@@ -130,13 +139,10 @@ export default function BookingPage() {
       <div style={styles.left}>
         <div style={styles.imageBox}>
           <Image
-            src={
-              room.images?.[0]
-                ? `http://localhost:5000${room.images[0]}`
-                : "/hotel/default-room.jpg"
-            }
+            src={getRoomImage()}
             alt={room.type || "Hotel room"}
             fill
+            unoptimized
             style={styles.image}
           />
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import HeroSection from "./component/HeroSection";
 import OTPVerification from "./component/OTPVerification";
 import ProgressStepper from "./component/ProgressStepper";
@@ -16,6 +17,9 @@ type SignupData = {
 };
 
 export default function SignupPage() {
+  const params = useSearchParams();
+  const roomId = params.get("roomId");
+
   const getInitialSignupData = () => {
     if (typeof window === "undefined") {
       return {
@@ -98,6 +102,7 @@ export default function SignupPage() {
                 lastName={signupData.lastName}
                 surname={signupData.surname}
                 email={signupData.email}
+                roomId={roomId || ""}
                 onBack={() => setStep(1)}
               />
             )}

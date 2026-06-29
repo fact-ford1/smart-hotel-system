@@ -27,6 +27,7 @@ export default function OTPVerification({
   const [error, setError] = useState("");
   const [secondsLeft, setSecondsLeft] = useState(30);
   const inputsRef = useRef<Array<HTMLInputElement | null>>([]);
+  const normalizedPhone = phone.trim().replace(/\s+/g, "");
 
   useEffect(() => {
     if (secondsLeft <= 0) return;
@@ -61,7 +62,7 @@ export default function OTPVerification({
       await fetch("http://localhost:5000/auth/request-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone }),
+        body: JSON.stringify({ phone: normalizedPhone }),
       });
     } catch {
       // ignore
@@ -81,7 +82,7 @@ export default function OTPVerification({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          phone,
+          phone: normalizedPhone,
           otp: code,
           firstName,
           lastName,
@@ -120,7 +121,7 @@ export default function OTPVerification({
 
   return (
     <div style={styles.form}>
-      <div style={styles.badge}>OTP ready for {phone}</div>
+      <div style={styles.badge}>OTP ready for {normalizedPhone || phone}</div>
       <p style={{ margin: 0, fontSize: "15px", color: styles.titleMuted.color }}>
         Enter the 6-digit code sent to your phone to finish creating your account.
       </p>

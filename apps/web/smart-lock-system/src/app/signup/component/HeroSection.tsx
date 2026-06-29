@@ -15,7 +15,7 @@ export default function HeroSection() {
       <div style={styles.heroTop}>
         <div style={styles.heroBrand}>
           <div style={styles.heroIcon}>🏨</div>
-          <span>Grand Royal</span>
+          <span>Kiviz Executive Lodge</span>
         </div>
         <span style={{ fontSize: "13px", opacity: 0.8 }}>Guest portal</span>
       </div>

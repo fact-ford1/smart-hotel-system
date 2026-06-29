@@ -27,6 +27,8 @@ export default function SignupForm({ formData, onFormChange, onContinue }: Signu
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
 
+  const normalizePhone = (value: string) => value.trim().replace(/\s+/g, "");
+
   const handleChange = (field: keyof SignupData, value: string) => {
     onFormChange(field, value);
     setErrors((prev) => ({ ...prev, [field]: "" }));
@@ -34,10 +36,13 @@ export default function SignupForm({ formData, onFormChange, onContinue }: Signu
 
   const validate = () => {
     const nextErrors: Record<string, string> = {};
+    const normalizedPhone = normalizePhone(formData.phone);
+
     if (!formData.firstName.trim()) nextErrors.firstName = "First name is required";
     if (!formData.lastName.trim()) nextErrors.lastName = "Last name is required";
-    if (!formData.phone.trim()) nextErrors.phone = "Phone number is required";
-    else if (!/^\+?[0-9]{8,15}$/.test(formData.phone.replace(/\s+/g, ""))) nextErrors.phone = "Enter a valid phone number";
+    if (!normalizedPhone) nextErrors.phone = "Phone number is required";
+    else if (!/^\+?[0-9]{8,15}$/.test(normalizedPhone)) nextErrors.phone = "Enter a valid phone number";
+
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
@@ -49,10 +54,11 @@ export default function SignupForm({ formData, onFormChange, onContinue }: Signu
     setLoading(true);
 
     try {
+      const normalizedPhone = normalizePhone(formData.phone);
       const res = await fetch("http://localhost:5000/auth/request-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: formData.phone }),
+        body: JSON.stringify({ phone: normalizedPhone }),
       });
 
       const data = await res.json();
@@ -67,7 +73,7 @@ export default function SignupForm({ formData, onFormChange, onContinue }: Signu
         lastName: formData.lastName.trim(),
         surname: formData.surname.trim(),
         email: formData.email.trim(),
-        phone: formData.phone.trim(),
+        phone: normalizedPhone,
       });
     } catch {
       setErrors({ phone: "Unable to reach the server right now" });

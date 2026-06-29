@@ -1,12 +1,19 @@
 const otpStore = new Map();
 
+const normalizePhone = (phone = "") => {
+  const value = String(phone ?? "").trim().replace(/\s+/g, "");
+  if (!value) return "";
+  return value.startsWith("+") ? value : `+${value}`;
+};
+
 /**
  * GENERATE OTP
  */
 export const generateOTP = async (phone) => {
+  const normalizedPhone = normalizePhone(phone);
   const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
-  otpStore.set(phone, {
+  otpStore.set(normalizedPhone, {
     otp,
     expires: Date.now() + 5 * 60 * 1000, // 5 mins
   });
@@ -18,19 +25,20 @@ export const generateOTP = async (phone) => {
  * VERIFY OTP
  */
 export const verifyOTP = async (phone, inputOtp) => {
-  const record = otpStore.get(phone);
+  const normalizedPhone = normalizePhone(phone);
+  const record = otpStore.get(normalizedPhone);
 
   if (!record) return false;
 
   if (Date.now() > record.expires) {
-    otpStore.delete(phone);
+    otpStore.delete(normalizedPhone);
     return false;
   }
 
   const isValid = record.otp === inputOtp;
 
   if (isValid) {
-    otpStore.delete(phone);
+    otpStore.delete(normalizedPhone);
   }
 
   return isValid;

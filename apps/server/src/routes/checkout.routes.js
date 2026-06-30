@@ -62,6 +62,9 @@ router.post(
         roomNumber: booking.roomId.roomNumber,
         status: "GRANTED",
         message: "Guest checked out successfully",
+        performedBy: req.user._id,
+        performedByName: req.user.fullName || req.user.email || "Receptionist",
+        performedByRole: req.user.role,
       });
 
       return res.json({

@@ -1,9 +1,9 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { adminFetch } from "@/lib/adminFetch";
-import Image from "next/image";
 
 type User = {
   id?: string;
@@ -17,13 +17,29 @@ type User = {
 type Booking = {
   _id: string;
   bookingId: string;
-  roomId?: any;
+  roomId?: {
+    _id?: string;
+    roomNumber?: string | number;
+    type?: string;
+  };
   checkInAt: string;
   checkOutAt: string;
   status: string;
   paymentStatus: string;
   amount?: number;
+  paymentMethod?: string;
+  paymentProvider?: string;
+  paymentReference?: string;
+  paymentNote?: string;
 };
+
+type PaymentProvider = "MTN_MOMO" | "TELECEL_CASH" | "AIRTELTIGO_MONEY";
+
+const mobileMoneyNetworks: Array<{ value: PaymentProvider; label: string }> = [
+  { value: "MTN_MOMO", label: "MTN" },
+  { value: "TELECEL_CASH", label: "Telecel" },
+  { value: "AIRTELTIGO_MONEY", label: "AirtelTigo" },
+];
 
 export default function GuestDashboard() {
   const router = useRouter();
@@ -76,11 +92,58 @@ export default function GuestDashboard() {
       new Date(b.checkInAt) <= new Date() && new Date(b.checkOutAt) > new Date()
   );
 
+  const unpaidBookings = bookings.filter((booking) => booking.paymentStatus !== "PAID");
+  const [payingBookingId, setPayingBookingId] = useState<string | null>(null);
+
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("role");
     localStorage.removeItem("user");
     router.push("/login");
+  };
+
+  const handleMobileMoneyPayment = async (booking: Booking, provider: PaymentProvider) => {
+    if (!user?.phone) {
+      alert("Your account needs a phone number before Mobile Money payment can be initiated.");
+      return;
+    }
+
+    setPayingBookingId(booking._id);
+
+    const res = await adminFetch("/payments/initiate", {
+      method: "POST",
+      body: JSON.stringify({
+        bookingId: booking._id,
+        phone: user.phone,
+        amount: booking.amount || 0,
+        provider,
+      }),
+    });
+
+    setPayingBookingId(null);
+
+    if (res?.ok) {
+      setBookings((current) =>
+        current.map((item) =>
+          item._id === booking._id
+            ? {
+                ...item,
+                paymentStatus: "PAID",
+                paymentMethod: "MOMO",
+                paymentProvider: provider,
+                paymentReference: res.payment?.transactionId,
+              }
+            : item
+        )
+      );
+      alert("Payment recorded successfully.");
+    } else {
+      alert(res?.message || "Payment failed");
+    }
+  };
+
+  const handleCashPayment = () => {
+    alert("Physical cash payment must be collected and confirmed by reception.");
   };
 
   if (loading) {
@@ -177,6 +240,9 @@ export default function GuestDashboard() {
               day: "numeric",
             })}
           </p>
+          <button onClick={() => router.push("/rooms")} style={styles.headerAction}>
+            Browse Rooms
+          </button>
         </div>
 
         {/* DASHBOARD TAB */}
@@ -251,7 +317,10 @@ export default function GuestDashboard() {
                       <div style={styles.bookingActions}>
                         <button style={styles.actionBtn}>View Details</button>
                         {booking.paymentStatus === "UNPAID" && (
-                          <button style={{ ...styles.actionBtn, background: "#10b981" }}>
+                          <button
+                            onClick={() => setActiveTab("payments")}
+                            style={{ ...styles.actionBtn, background: "#10b981" }}
+                          >
                             Make Payment
                           </button>
                         )}
@@ -373,9 +442,64 @@ export default function GuestDashboard() {
         {activeTab === "payments" && (
           <div style={styles.tabContent}>
             <h2 style={styles.sectionTitle}>Payment Center</h2>
-            <div style={styles.emptyState}>
-              <p style={styles.emptyStateText}>Payment feature coming soon</p>
-            </div>
+            {unpaidBookings.length === 0 ? (
+              <div style={styles.emptyState}>
+                <p style={styles.emptyStateText}>All your bookings are paid.</p>
+                <button
+                  onClick={() => router.push("/rooms")}
+                  style={styles.exploreBtn}
+                >
+                  Browse Rooms
+                </button>
+              </div>
+            ) : (
+              <div style={styles.bookingsList}>
+                {unpaidBookings.map((booking) => (
+                  <div key={booking._id} style={styles.bookingCard}>
+                    <div style={styles.bookingHeader}>
+                      <h4 style={styles.bookingTitle}>
+                        Room {booking.roomId?.roomNumber || "N/A"}
+                      </h4>
+                      <span style={{ ...styles.badge, background: "rgba(239,68,68,0.3)" }}>
+                        {booking.paymentStatus}
+                      </span>
+                    </div>
+                    <div style={styles.bookingDetails}>
+                      <p>
+                        <strong>Amount:</strong> ${booking.amount || 0}
+                      </p>
+                      <p>
+                        <strong>Check-in:</strong>{" "}
+                        {new Date(booking.checkInAt).toLocaleDateString()}
+                      </p>
+                      {booking.paymentNote ? <p>{booking.paymentNote}</p> : null}
+                    </div>
+                    <div style={styles.bookingActions}>
+                      {mobileMoneyNetworks.map((network) => (
+                        <button
+                          key={network.value}
+                          onClick={() => handleMobileMoneyPayment(booking, network.value)}
+                          disabled={payingBookingId === booking._id}
+                          style={{
+                            ...styles.actionBtn,
+                            background: network.value === "MTN_MOMO" ? "#f59e0b" : "#10b981",
+                            opacity: payingBookingId === booking._id ? 0.7 : 1,
+                          }}
+                        >
+                          {payingBookingId === booking._id ? "Processing..." : `Pay ${network.label}`}
+                        </button>
+                      ))}
+                      <button
+                        onClick={handleCashPayment}
+                        style={{ ...styles.actionBtn, background: "#0f172a" }}
+                      >
+                        Pay cash
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -424,7 +548,7 @@ export default function GuestDashboard() {
 
 /* ==================== STYLES ==================== */
 
-const styles: any = {
+const styles: Record<string, CSSProperties> = {
   container: {
     display: "flex",
     minHeight: "100vh",
@@ -495,6 +619,10 @@ const styles: any = {
 
   header: {
     marginBottom: 30,
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 16,
   },
 
   headerTitle: {
@@ -508,6 +636,17 @@ const styles: any = {
     fontSize: 14,
     color: "#666",
     margin: 0,
+  },
+
+  headerAction: {
+    padding: "11px 18px",
+    borderRadius: 8,
+    border: "none",
+    background: "#4169E1",
+    color: "white",
+    cursor: "pointer",
+    fontSize: 14,
+    fontWeight: 700,
   },
 
   tabContent: {

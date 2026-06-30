@@ -19,6 +19,10 @@ type SignupData = {
 export default function SignupPage() {
   const params = useSearchParams();
   const roomId = params.get("roomId");
+  const bookingRedirect = roomId ? `/booking?roomId=${encodeURIComponent(roomId)}` : "";
+  const loginHref = roomId
+    ? `/login?roomId=${encodeURIComponent(roomId)}&redirect=${encodeURIComponent(bookingRedirect)}`
+    : "/login";
 
   const getInitialSignupData = () => {
     if (typeof window === "undefined") {
@@ -81,7 +85,7 @@ export default function SignupPage() {
                 <h2 style={styles.title}>Create your account</h2>
                 <p style={styles.titleMuted}>Secure sign-up for hotel stays and bookings.</p>
               </div>
-              <a href="/login" style={styles.linkText}>Login</a>
+              <a href={loginHref} style={styles.linkText}>Login</a>
             </div>
 
             <ProgressStepper currentStep={step} />

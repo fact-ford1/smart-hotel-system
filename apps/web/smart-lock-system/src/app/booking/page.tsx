@@ -21,6 +21,25 @@ type GuestUser = {
   email?: string;
 };
 
+type PaymentTiming = "PAY_NOW" | "PAY_LATER";
+type PaymentMethod = "MOMO" | "CASH";
+type PaymentProvider = "MTN_MOMO" | "TELECEL_CASH" | "AIRTELTIGO_MONEY";
+
+type BookingResult = {
+  bookingId?: string;
+  paymentStatus?: string;
+  amount?: number;
+  paymentMethod?: string;
+  paymentProvider?: string;
+  paymentNote?: string;
+};
+
+const mobileMoneyNetworks: Array<{ value: PaymentProvider; label: string }> = [
+  { value: "MTN_MOMO", label: "MTN Mobile Money" },
+  { value: "TELECEL_CASH", label: "Telecel Cash" },
+  { value: "AIRTELTIGO_MONEY", label: "AirtelTigo Money" },
+];
+
 export default function BookingPage() {
   const params = useSearchParams();
   const router = useRouter();
@@ -47,6 +66,11 @@ export default function BookingPage() {
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [loading, setLoading] = useState(false);
+  const [paymentTiming, setPaymentTiming] = useState<PaymentTiming>("PAY_NOW");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("MOMO");
+  const [paymentProvider, setPaymentProvider] = useState<PaymentProvider>("MTN_MOMO");
+  const [paymentPhone, setPaymentPhone] = useState(getGuestFromStorage().phone);
+  const [bookingResult, setBookingResult] = useState<BookingResult | null>(null);
   const [authReady] = useState(() => {
     if (typeof window === "undefined") return false;
     const token = localStorage.getItem("token");
@@ -85,10 +109,17 @@ export default function BookingPage() {
   function calculateDays() {
     if (!checkIn || !checkOut) return 0;
     const diff = new Date(checkOut).getTime() - new Date(checkIn).getTime();
-    return Math.max(diff / (1000 * 3600 * 24), 0);
+    return Math.max(Math.ceil(diff / (1000 * 3600 * 24)), 0);
   }
 
   const totalPrice = calculateDays() * (room?.price || 0);
+  const selectedNetwork = mobileMoneyNetworks.find((network) => network.value === paymentProvider);
+  const paymentSummary =
+    paymentTiming === "PAY_LATER"
+      ? "Pay later from your account"
+      : paymentMethod === "CASH"
+        ? "Physical cash at reception"
+        : `${selectedNetwork?.label || "Mobile Money"} now`;
 
   const getRoomImage = () => {
     const image = room?.coverImage || room?.images?.[0];
@@ -100,7 +131,11 @@ export default function BookingPage() {
 
   async function handleBooking() {
     if (!checkIn || !checkOut) return alert("Please select your stay dates");
+    if (calculateDays() <= 0) return alert("Check-out date must be after check-in date");
     if (!fullName || !phone) return alert("Please confirm your guest details");
+    if (paymentTiming === "PAY_NOW" && paymentMethod === "MOMO" && !paymentPhone) {
+      return alert("Please enter the Mobile Money phone number");
+    }
 
     setLoading(true);
 
@@ -113,14 +148,30 @@ export default function BookingPage() {
         email,
         checkInAt: checkIn,
         checkOutAt: checkOut,
+        paymentChoice: paymentTiming,
+        paymentMethod: paymentTiming === "PAY_NOW" ? paymentMethod : "PAY_LATER",
+        paymentProvider:
+          paymentTiming === "PAY_NOW"
+            ? paymentMethod === "MOMO"
+              ? paymentProvider
+              : "CASH"
+            : "PAY_LATER",
+        paymentPhone: paymentTiming === "PAY_NOW" && paymentMethod === "MOMO" ? paymentPhone : phone,
       }),
     });
 
     setLoading(false);
 
     if (res?.ok) {
-      alert("Booking successful!");
-      router.push("/");
+      setBookingResult({
+        bookingId: res.booking?.bookingId,
+        paymentStatus: res.booking?.paymentStatus,
+        amount: res.booking?.amount ?? totalPrice,
+        paymentMethod: res.booking?.paymentMethod,
+        paymentProvider: res.booking?.paymentProvider,
+        paymentNote: res.booking?.paymentNote,
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
       alert(res?.message || "Booking failed");
     }
@@ -130,6 +181,85 @@ export default function BookingPage() {
     return (
       <div style={styles.loading}>
         <div>Preparing your booking experience...</div>
+      </div>
+    );
+  }
+
+  if (bookingResult) {
+    return (
+      <div style={styles.page}>
+        <div style={styles.left}>
+          <div style={styles.imageBox}>
+            <Image
+              src={getRoomImage()}
+              alt={room.type || "Hotel room"}
+              fill
+              unoptimized
+              style={styles.image}
+            />
+
+            <div style={styles.overlay}>
+              <p style={styles.eyebrow}>Reservation complete</p>
+              <h1 style={styles.roomTitle}>Room {room.roomNumber}</h1>
+              <p style={styles.roomType}>{room.type}</p>
+            </div>
+          </div>
+
+          <div style={styles.summaryCard}>
+            <h3 style={styles.cardTitle}>Booking summary</h3>
+            <div style={styles.summaryRow}>
+              <span>Stay length</span>
+              <strong>{calculateDays()} day{calculateDays() === 1 ? "" : "s"}</strong>
+            </div>
+            <div style={styles.summaryRow}>
+              <span>Total amount</span>
+              <strong>${bookingResult.amount ?? totalPrice}</strong>
+            </div>
+            <div style={styles.summaryRow}>
+              <span>Payment</span>
+              <strong>{bookingResult.paymentStatus || "UNPAID"}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div style={styles.right}>
+          <div style={styles.successCard}>
+            <p style={styles.eyebrow}>Booking confirmed</p>
+            <h2 style={styles.title}>Your room is reserved</h2>
+            <p style={styles.subtitle}>
+              Your booking is saved to your guest account. You can return to rooms or open your
+              account to manage payment and stay details.
+            </p>
+
+            <div style={styles.confirmationList}>
+              <div style={styles.confirmationRow}>
+                <span>Booking ID</span>
+                <strong>{bookingResult.bookingId || "Pending"}</strong>
+              </div>
+              <div style={styles.confirmationRow}>
+                <span>Payment choice</span>
+                <strong>{paymentSummary}</strong>
+              </div>
+              <div style={styles.confirmationRow}>
+                <span>Status</span>
+                <strong>{bookingResult.paymentStatus || "UNPAID"}</strong>
+              </div>
+            </div>
+
+            {bookingResult.paymentNote ? (
+              <p style={styles.infoText}>{bookingResult.paymentNote}</p>
+            ) : null}
+
+            <div style={styles.successActions}>
+              <button onClick={() => router.push("/dashboard")} style={styles.button}>
+                Go to my account
+              </button>
+              <button onClick={() => router.push("/rooms")} style={styles.secondaryButton}>
+                Back to rooms
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -164,6 +294,10 @@ export default function BookingPage() {
             <span>Estimated total</span>
             <strong>${totalPrice}</strong>
           </div>
+          <div style={styles.summaryRow}>
+            <span>Payment choice</span>
+            <strong>{paymentSummary}</strong>
+          </div>
         </div>
       </div>
 
@@ -173,7 +307,7 @@ export default function BookingPage() {
             <p style={styles.eyebrow}>Guest booking</p>
             <h2 style={styles.title}>Complete your stay</h2>
           </div>
-          <a href="/signup" style={styles.link}>Change account</a>
+          <a href={roomId ? `/signup?roomId=${encodeURIComponent(roomId)}` : "/signup"} style={styles.link}>Change account</a>
         </div>
 
         <p style={styles.subtitle}>Your details are already filled from your signup.</p>
@@ -225,6 +359,95 @@ export default function BookingPage() {
               />
             </div>
           </div>
+        </div>
+
+        <div style={styles.card}>
+          <h3 style={styles.cardTitle}>Payment choice</h3>
+
+          <div style={styles.optionGrid}>
+            <button
+              type="button"
+              onClick={() => setPaymentTiming("PAY_NOW")}
+              style={{
+                ...styles.optionButton,
+                ...(paymentTiming === "PAY_NOW" ? styles.optionButtonActive : {}),
+              }}
+            >
+              Pay while booking
+            </button>
+            <button
+              type="button"
+              onClick={() => setPaymentTiming("PAY_LATER")}
+              style={{
+                ...styles.optionButton,
+                ...(paymentTiming === "PAY_LATER" ? styles.optionButtonActive : {}),
+              }}
+            >
+              Pay later in account
+            </button>
+          </div>
+
+          {paymentTiming === "PAY_NOW" ? (
+            <>
+              <p style={styles.label}>Method</p>
+              <div style={styles.optionGrid}>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("MOMO")}
+                  style={{
+                    ...styles.optionButton,
+                    ...(paymentMethod === "MOMO" ? styles.optionButtonActive : {}),
+                  }}
+                >
+                  Mobile Money
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("CASH")}
+                  style={{
+                    ...styles.optionButton,
+                    ...(paymentMethod === "CASH" ? styles.optionButtonActive : {}),
+                  }}
+                >
+                  Physical cash
+                </button>
+              </div>
+
+              {paymentMethod === "MOMO" ? (
+                <>
+                  <p style={styles.label}>Mobile Money network</p>
+                  <select
+                    value={paymentProvider}
+                    onChange={(e) => setPaymentProvider(e.target.value as PaymentProvider)}
+                    style={styles.input}
+                  >
+                    {mobileMoneyNetworks.map((network) => (
+                      <option key={network.value} value={network.value}>
+                        {network.label}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    placeholder="Mobile Money phone number"
+                    value={paymentPhone}
+                    onChange={(e) => setPaymentPhone(e.target.value)}
+                    style={styles.input}
+                  />
+                  <p style={styles.infoText}>
+                    The system records this Mobile Money payment with a transaction reference.
+                  </p>
+                </>
+              ) : (
+                <p style={styles.infoText}>
+                  Physical cash bookings stay unpaid until reception collects and confirms payment.
+                </p>
+              )}
+            </>
+          ) : (
+            <p style={styles.infoText}>
+              Your reservation will be saved as unpaid so you can pay from your account later.
+            </p>
+          )}
         </div>
 
         <button onClick={handleBooking} disabled={loading} style={styles.button}>
@@ -402,5 +625,76 @@ const styles: Record<string, CSSProperties> = {
     cursor: "pointer",
     fontWeight: 700,
     boxShadow: "0 12px 30px rgba(65, 105, 225, 0.24)",
+  },
+
+  secondaryButton: {
+    width: "100%",
+    padding: 14,
+    borderRadius: 14,
+    border: "1px solid #cbd5e1",
+    background: "#fff",
+    color: "#0f172a",
+    fontSize: 16,
+    cursor: "pointer",
+    fontWeight: 700,
+  },
+
+  optionGrid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+    gap: 10,
+    marginTop: 10,
+  },
+
+  optionButton: {
+    minHeight: 46,
+    padding: "10px 12px",
+    borderRadius: 12,
+    border: "1px solid #dbe4f0",
+    background: "#f8fafc",
+    color: "#0f172a",
+    cursor: "pointer",
+    fontWeight: 700,
+  },
+
+  optionButtonActive: {
+    border: "1px solid #4169e1",
+    background: "rgba(65,105,225,0.1)",
+    color: "#2746b8",
+  },
+
+  infoText: {
+    margin: "12px 0 0",
+    color: "#64748b",
+    fontSize: 13,
+    lineHeight: 1.5,
+  },
+
+  successCard: {
+    background: "rgba(255,255,255,0.94)",
+    padding: 28,
+    borderRadius: 18,
+    boxShadow: "0 10px 30px rgba(15, 23, 42, 0.08)",
+  },
+
+  confirmationList: {
+    display: "grid",
+    gap: 10,
+    margin: "20px 0",
+  },
+
+  confirmationRow: {
+    display: "flex",
+    justifyContent: "space-between",
+    gap: 12,
+    padding: "12px 0",
+    borderBottom: "1px solid #e2e8f0",
+    color: "#475569",
+  },
+
+  successActions: {
+    display: "grid",
+    gap: 10,
+    marginTop: 22,
   },
 };

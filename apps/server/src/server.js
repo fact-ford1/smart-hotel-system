@@ -19,6 +19,7 @@ import checkinRoutes from "./routes/checkin.routes.js";
 import checkoutRoutes from "./routes/checkout.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import adminUsersRoutes from "./routes/admin.users.routes.js";
+import paymentRoutes from "./routes/payment.routes.js";
 
 // socket
 import { initSocket } from "./sockets/index.js";
@@ -56,6 +57,7 @@ app.use("/checkin", checkinRoutes);
 app.use("/checkout", checkoutRoutes);
 app.use("/auth", authRoutes);
 app.use("/admin", adminUsersRoutes);
+app.use("/payments", paymentRoutes);
 
 
 //========================

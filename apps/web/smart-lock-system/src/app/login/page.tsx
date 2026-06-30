@@ -1,14 +1,26 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 export default function LoginPage() {
-  const router = useRouter(); 
+  const router = useRouter();
+  const params = useSearchParams();
+  const roomId = params.get("roomId");
+  const redirect = params.get("redirect");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const getGuestRedirect = () => {
+    if (redirect && redirect.startsWith("/") && !redirect.startsWith("//")) {
+      return redirect;
+    }
+
+    return roomId ? `/booking?roomId=${encodeURIComponent(roomId)}` : "/dashboard";
+  };
 
   async function login() {
     setLoading(true);
@@ -27,12 +39,23 @@ export default function LoginPage() {
       localStorage.setItem("role", data.user.role);
       localStorage.setItem("user", JSON.stringify(data.user));
 
+      if (data.user.role === "guest") {
+        localStorage.setItem(
+          "guest_user",
+          JSON.stringify({
+            fullName: data.user.fullName,
+            email: data.user.email,
+            phone: data.user.phone,
+          })
+        );
+      }
+
       if (data.user.role === "admin") {
         router.push("/admin/dashboard");
       } else if (data.user.role === "receptionist") {
         router.push("/reception");
       } else if (data.user.role === "guest") {
-        router.push("/dashboard");
+        router.push(getGuestRedirect());
       } else {
         router.push("/");
       }
@@ -53,7 +76,7 @@ export default function LoginPage() {
 
         <input
           style={styles.input}
-          placeholder="Email"
+          placeholder="Email or phone"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
@@ -74,6 +97,13 @@ export default function LoginPage() {
           {loading ? "Signing in..." : "Login"}
         </button>
 
+        <p style={styles.switchText}>
+          New guest?{" "}
+          <a href={roomId ? `/signup?roomId=${encodeURIComponent(roomId)}` : "/signup"} style={styles.switchLink}>
+            Create an account
+          </a>
+        </p>
+
         <p style={styles.footer}>© Smart Hotel Management System</p>
       </div>
     </div>
@@ -82,7 +112,7 @@ export default function LoginPage() {
 
 /* ===================== STYLES ===================== */
 
-const styles: any = {
+const styles: Record<string, CSSProperties> = {
   wrapper: {
     height: "100vh",
     display: "flex",
@@ -177,5 +207,18 @@ const styles: any = {
     marginTop: 15,
     fontSize: 11,
     opacity: 0.6,
+  },
+
+  switchText: {
+    textAlign: "center",
+    margin: "14px 0 0",
+    fontSize: 13,
+    opacity: 0.88,
+  },
+
+  switchLink: {
+    color: "#93c5fd",
+    fontWeight: 700,
+    textDecoration: "none",
   },
 };

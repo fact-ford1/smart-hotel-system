@@ -3,9 +3,63 @@ import bcrypt from "bcryptjs";
 import User from "../models/User.js";
 import Booking from "../models/Booking.js";
 import Room from "../models/Room.js";
+import AccessLog from "../models/AccessLog.js";
 import { authMiddleware, requireRole } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
+
+async function createStaffUser(req, res, forcedRole = null) {
+  try {
+    const { fullName, email, password, phone, role } = req.body;
+    const staffRole = forcedRole || role || "receptionist";
+
+    if (!["admin", "receptionist"].includes(staffRole)) {
+      return res.status(400).json({
+        ok: false,
+        message: "Staff role must be admin or receptionist",
+      });
+    }
+
+    if (!fullName || !email || !password) {
+      return res.status(400).json({
+        ok: false,
+        message: "Missing required fields",
+      });
+    }
+
+    const exists = await User.findOne({ email });
+
+    if (exists) {
+      return res.status(400).json({
+        ok: false,
+        message: "User already exists",
+      });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const user = await User.create({
+      fullName,
+      email,
+      phone,
+      password: hashedPassword,
+      role: staffRole,
+      createdBy: req.user?._id,
+      mustChangePassword: false,
+    });
+
+    return res.json({
+      ok: true,
+      message: `${staffRole === "admin" ? "Admin" : "Receptionist"} created successfully`,
+      user,
+    });
+  } catch (err) {
+    return res.status(500).json({
+      ok: false,
+      message: err.message,
+    });
+  }
+}
 
 /**
  * CREATE RECEPTIONIST (ADMIN ONLY)
@@ -14,48 +68,14 @@ router.post(
   "/create-receptionist",
   authMiddleware,
   requireRole(["admin"]),
-  async (req, res) => {
-    try {
-      const { fullName, email, password, phone } = req.body;
+  (req, res) => createStaffUser(req, res, "receptionist")
+);
 
-      if (!fullName || !email || !password) {
-        return res.status(400).json({
-          ok: false,
-          message: "Missing required fields",
-        });
-      }
-
-      const exists = await User.findOne({ email });
-
-      if (exists) {
-        return res.status(400).json({
-          ok: false,
-          message: "User already exists",
-        });
-      }
-
-      const hashedPassword = await bcrypt.hash(password, 10);
-
-      const user = await User.create({
-        fullName,
-        email,
-        phone,
-        password: hashedPassword,
-        role: "receptionist",
-      });
-
-      return res.json({
-        ok: true,
-        message: "Receptionist created successfully",
-        user,
-      });
-    } catch (err) {
-      return res.status(500).json({
-        ok: false,
-        message: err.message,
-      });
-    }
-  }
+router.post(
+  "/create-staff",
+  authMiddleware,
+  requireRole(["admin"]),
+  (req, res) => createStaffUser(req, res)
 );
 
 /**
@@ -148,6 +168,43 @@ router.get(
         ok: true,
         rooms,
         bookings,
+      });
+    } catch (err) {
+      return res.status(500).json({
+        ok: false,
+        message: err.message,
+      });
+    }
+  }
+);
+
+router.get(
+  "/reception/activity",
+  authMiddleware,
+  requireRole(["admin", "receptionist"]),
+  async (req, res) => {
+    try {
+      const filter = req.user.role === "admin" ? {} : { performedBy: req.user._id };
+
+      const logs = await AccessLog.find(filter)
+        .sort({ createdAt: -1 })
+        .limit(10)
+        .lean();
+
+      const [actions, checkIns, checkOuts] = await Promise.all([
+        AccessLog.countDocuments(filter),
+        AccessLog.countDocuments({ ...filter, uid: "MANUAL_CHECKIN" }),
+        AccessLog.countDocuments({ ...filter, uid: "MANUAL_CHECKOUT" }),
+      ]);
+
+      return res.json({
+        ok: true,
+        stats: {
+          actions,
+          checkIns,
+          checkOuts,
+        },
+        logs,
       });
     } catch (err) {
       return res.status(500).json({

@@ -23,7 +23,7 @@ export const createBooking = async (req, res) => {
       checkIn,
       checkOut,
       amount,
-      paymentStatus: "SUCCESS",
+      paymentStatus: "PAID",
       status: "CONFIRMED",
       accessPin: pin,
     });

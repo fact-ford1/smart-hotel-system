@@ -11,6 +11,8 @@ type StaffMember = {
   role?: string;
 };
 
+type StaffRole = "receptionist" | "admin";
+
 export default function StaffPage() {
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [form, setForm] = useState({
@@ -18,6 +20,7 @@ export default function StaffPage() {
     email: "",
     password: "",
     phone: "",
+    role: "receptionist" as StaffRole,
   });
 
   async function loadStaff() {
@@ -26,18 +29,22 @@ export default function StaffPage() {
   }
 
   useEffect(() => {
-    void loadStaff();
+    const timer = window.setTimeout(() => {
+      void loadStaff();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, []);
 
-  async function createReceptionist() {
-    const res = await adminFetch("/admin/create-receptionist", {
+  async function createStaff() {
+    const res = await adminFetch("/admin/create-staff", {
       method: "POST",
       body: JSON.stringify(form),
     });
 
     if (res?.ok) {
-      toast.success("Receptionist created");
-      setForm({ fullName: "", email: "", password: "", phone: "" });
+      toast.success(form.role === "admin" ? "Admin created" : "Receptionist created");
+      setForm({ fullName: "", email: "", password: "", phone: "", role: "receptionist" });
       await loadStaff();
     } else {
       toast.error(res?.message || "Failed");
@@ -67,15 +74,19 @@ export default function StaffPage() {
       <div style={card}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
           <UserPlusIcon />
-          <h2 style={{ margin: 0 }}>Create receptionist</h2>
+          <h2 style={{ margin: 0 }}>Create staff account</h2>
         </div>
 
         <input placeholder="Full Name" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} style={input} />
         <input placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} style={input} />
         <input placeholder="Password" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} style={input} />
         <input placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} style={input} />
+        <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as StaffRole })} style={input}>
+          <option value="receptionist">Receptionist</option>
+          <option value="admin">Admin</option>
+        </select>
 
-        <button onClick={() => void createReceptionist()} style={button}>Create staff</button>
+        <button onClick={() => void createStaff()} style={button}>Create staff</button>
       </div>
 
       <div style={{ marginTop: 30 }}>

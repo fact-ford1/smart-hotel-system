@@ -19,27 +19,49 @@ const bookingSchema = new mongoose.Schema(
     checkInAt: Date,
     checkOutAt: Date,
 
-   status: {
-  type: String,
-  enum: ["PENDING", "CONFIRMED", "CHECKED_IN", "CHECKED_OUT", "CANCELLED"],
-  default: "PENDING",
-},
+    status: {
+      type: String,
+      enum: ["PENDING", "CONFIRMED", "CHECKED_IN", "CHECKED_OUT", "CANCELLED"],
+      default: "PENDING",
+    },
 
-paymentStatus: {
-  type: String,
-  enum: ["UNPAID", "PAID", "PARTIAL"],
-  default: "UNPAID",
-},
+    paymentStatus: {
+      type: String,
+      enum: ["UNPAID", "PAID", "PARTIAL"],
+      default: "UNPAID",
+    },
 
-amount: Number, 
+    paymentChoice: {
+      type: String,
+      enum: ["PAY_NOW", "PAY_LATER"],
+      default: "PAY_LATER",
+    },
 
-accessPin: String, 
-rfidUid: String,
+    paymentMethod: {
+      type: String,
+      enum: ["PAY_LATER", "MOMO", "CASH"],
+      default: "PAY_LATER",
+    },
 
-actualCheckOut: {
-  type: Date,
-  default: null,
-},
+    paymentProvider: {
+      type: String,
+      enum: ["PAY_LATER", "MTN_MOMO", "TELECEL_CASH", "AIRTELTIGO_MONEY", "CASH"],
+      default: "PAY_LATER",
+    },
+
+    paymentPhone: String,
+    paymentReference: String,
+    paymentNote: String,
+
+    amount: Number,
+
+    accessPin: String,
+    rfidUid: String,
+
+    actualCheckOut: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,

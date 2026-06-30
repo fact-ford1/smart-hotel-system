@@ -33,6 +33,22 @@ const AccessLogSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+
+    performedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    performedByName: {
+      type: String,
+      default: "",
+    },
+
+    performedByRole: {
+      type: String,
+      default: "",
+    },
   },
   { timestamps: true }
 );

@@ -41,6 +41,13 @@ export default function RoomsAdminClient() {
   const [selectedImages, setSelectedImages] = useState<FileList | null>(null);
   const [maintenanceNotes, setMaintenanceNotes] = useState<Record<string, string>>({});
   const [uploadingRoomId, setUploadingRoomId] = useState<string | null>(null);
+  const [editingRoomId, setEditingRoomId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState({
+    roomNumber: "",
+    type: "STANDARD",
+    price: "",
+  });
+  const [editFacilities, setEditFacilities] = useState<string[]>([]);
   const [form, setForm] = useState({
     roomNumber: "",
     type: "STANDARD",
@@ -60,11 +67,37 @@ export default function RoomsAdminClient() {
   }
 
   useEffect(() => {
-    void loadRooms();
+    const timer = window.setTimeout(() => {
+      void loadRooms();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, []);
 
   function toggleFacility(facility: string) {
     setSelectedFacilities((prev) =>
+      prev.includes(facility) ? prev.filter((item) => item !== facility) : [...prev, facility]
+    );
+  }
+
+  function startEditRoom(room: RoomRecord) {
+    setEditingRoomId(room._id);
+    setEditForm({
+      roomNumber: room.roomNumber || "",
+      type: room.type || "STANDARD",
+      price: room.price !== undefined ? String(room.price) : "",
+    });
+    setEditFacilities(room.facilities || []);
+  }
+
+  function cancelEditRoom() {
+    setEditingRoomId(null);
+    setEditForm({ roomNumber: "", type: "STANDARD", price: "" });
+    setEditFacilities([]);
+  }
+
+  function toggleEditFacility(facility: string) {
+    setEditFacilities((prev) =>
       prev.includes(facility) ? prev.filter((item) => item !== facility) : [...prev, facility]
     );
   }
@@ -201,6 +234,31 @@ export default function RoomsAdminClient() {
       await loadRooms();
     } else {
       setMessage(res?.message || "Unable to set room as available.");
+    }
+  }
+
+  async function updateRoom(room: RoomRecord) {
+    if (!editForm.roomNumber.trim()) {
+      setMessage("Please enter a room number before saving.");
+      return;
+    }
+
+    const res = await adminFetch(`/admin/rooms/${room._id}`, {
+      method: "PUT",
+      body: JSON.stringify({
+        roomNumber: editForm.roomNumber.trim(),
+        type: editForm.type,
+        price: editForm.price ? Number(editForm.price) : 0,
+        facilities: editFacilities,
+      }),
+    });
+
+    if (res?.ok) {
+      setMessage(`Room ${editForm.roomNumber} updated.`);
+      cancelEditRoom();
+      await loadRooms();
+    } else {
+      setMessage(res?.message || "Unable to update room.");
     }
   }
 
@@ -369,6 +427,67 @@ export default function RoomsAdminClient() {
                 : <span style={styles.muted}>No facilities selected</span>}
             </div>
 
+            {editingRoomId === room._id ? (
+              <div style={styles.editBox}>
+                <div style={styles.formGrid}>
+                  <input
+                    value={editForm.roomNumber}
+                    onChange={(event) => setEditForm({ ...editForm, roomNumber: event.target.value })}
+                    placeholder="Room number"
+                    style={styles.input}
+                  />
+                  <select
+                    value={editForm.type}
+                    onChange={(event) => setEditForm({ ...editForm, type: event.target.value })}
+                    style={styles.input}
+                  >
+                    <option value="STANDARD">Standard</option>
+                    <option value="DELUXE">Deluxe</option>
+                    <option value="SUITE">Suite</option>
+                    <option value="FAMILY">Family</option>
+                  </select>
+                  <input
+                    type="number"
+                    min="0"
+                    value={editForm.price}
+                    onChange={(event) => setEditForm({ ...editForm, price: event.target.value })}
+                    placeholder="Price"
+                    style={styles.input}
+                  />
+                </div>
+
+                <div style={styles.editFacilities}>
+                  {facilityOptions.map((facility) => {
+                    const checked = editFacilities.includes(facility);
+                    return (
+                      <label
+                        key={`${room._id}-edit-${facility}`}
+                        style={{ ...styles.facilityChip, ...(checked ? styles.facilityChipActive : {}) }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleEditFacility(facility)}
+                          style={styles.checkbox}
+                        />
+                        <span>{facility}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+
+                <div style={styles.actionRow}>
+                  <button onClick={() => void updateRoom(room)} style={styles.primaryButton}>
+                    <CheckCircleIcon />
+                    <span>Save changes</span>
+                  </button>
+                  <button onClick={cancelEditRoom} style={styles.secondaryPlainButton}>
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
             <div style={styles.maintenanceBox}>
               <label style={styles.label}>Maintenance reason</label>
               <input
@@ -385,6 +504,10 @@ export default function RoomsAdminClient() {
             </div>
 
             <div style={styles.actionRow}>
+              <button onClick={() => startEditRoom(room)} style={styles.editButton}>
+                <EditIcon />
+                <span>Edit</span>
+              </button>
               <button
                 onClick={() => void restoreRoom(room)}
                 disabled={room.status === "AVAILABLE"}
@@ -509,6 +632,15 @@ function ImageIcon(props: SVGProps<SVGSVGElement>) {
       <rect width="18" height="18" x="3" y="3" rx="2" />
       <circle cx="9" cy="9" r="2" />
       <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
+    </svg>
+  );
+}
+
+function EditIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
     </svg>
   );
 }
@@ -736,6 +868,19 @@ const styles: Record<string, CSSProperties> = {
   maintenanceBox: {
     marginTop: 12,
   },
+  editBox: {
+    marginTop: 12,
+    padding: 12,
+    border: "1px solid #dbeafe",
+    borderRadius: 8,
+    background: "#f8fbff",
+  },
+  editFacilities: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: 8,
+    marginTop: 10,
+  },
   actionRow: {
     display: "flex",
     flexWrap: "wrap",
@@ -751,6 +896,27 @@ const styles: Record<string, CSSProperties> = {
     padding: "8px 10px",
     background: "#dcfce7",
     color: "#166534",
+    cursor: "pointer",
+    fontWeight: 800,
+  },
+  secondaryPlainButton: {
+    border: "1px solid #cbd5e1",
+    borderRadius: 8,
+    padding: "8px 10px",
+    background: "#fff",
+    color: "#334155",
+    cursor: "pointer",
+    fontWeight: 800,
+  },
+  editButton: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 6,
+    border: "1px solid #bfdbfe",
+    borderRadius: 8,
+    padding: "8px 10px",
+    background: "#eff6ff",
+    color: "#1d4ed8",
     cursor: "pointer",
     fontWeight: 800,
   },

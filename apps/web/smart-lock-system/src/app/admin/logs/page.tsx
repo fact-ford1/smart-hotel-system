@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode, type 
 import { io } from "socket.io-client";
 import useAuthGuard from "@/hooks/useAuthGuard";
 import { adminFetch } from "@/lib/adminFetch";
+import { adminThemeStyles, useAdminTheme } from "@/hooks/useAdminTheme";
 
 type AccessLog = {
   _id?: string;
@@ -24,6 +25,8 @@ type AccessLog = {
 
 export default function AdminLogsPage() {
   useAuthGuard("admin");
+  const theme = useAdminTheme();
+  const tokens = adminThemeStyles(theme);
 
   const [logs, setLogs] = useState<AccessLog[]>([]);
   const [loading, setLoading] = useState(false);
@@ -47,7 +50,9 @@ export default function AdminLogsPage() {
   }
 
   useEffect(() => {
-    void loadLogs();
+    const timer = window.setTimeout(() => {
+      void loadLogs();
+    }, 0);
 
     const socket = io("http://localhost:5000");
 
@@ -59,6 +64,7 @@ export default function AdminLogsPage() {
     });
 
     return () => {
+      window.clearTimeout(timer);
       socket.disconnect();
     };
   }, []);
@@ -70,7 +76,7 @@ export default function AdminLogsPage() {
   }, [logs]);
 
   return (
-    <div style={styles.container}>
+    <div style={{ ...styles.container, ...tokens.page }}>
       <div style={styles.header}>
         <div style={styles.titleRow}>
           <ActivityIcon />
@@ -95,16 +101,16 @@ export default function AdminLogsPage() {
 
       <div style={styles.logContainer}>
         {loading ? (
-          <div style={styles.emptyState}>Loading logs...</div>
+          <div style={{ ...styles.emptyState, ...tokens.subtleSurface }}>Loading logs...</div>
         ) : logs.length === 0 ? (
-          <div style={styles.emptyState}>No access records found.</div>
+          <div style={{ ...styles.emptyState, ...tokens.subtleSurface }}>No access records found.</div>
         ) : (
           logs.map((log, index) => {
             const status = normalizeStatus(log.status);
             const isGranted = status === "GRANTED";
 
             return (
-              <article key={log._id || `${log.uid}-${getLogTime(log)}-${index}`} style={styles.logCard}>
+              <article key={log._id || `${log.uid}-${getLogTime(log)}-${index}`} style={{ ...styles.logCard, ...tokens.surface }}>
                 <div style={styles.logTopRow}>
                   <div style={styles.logTitleGroup}>
                     {isGranted ? <CheckIcon /> : <AlertIcon />}
@@ -143,10 +149,14 @@ function SummaryCard({
   value: number;
   tone?: "success" | "danger";
 }) {
+  const theme = useAdminTheme();
+  const tokens = adminThemeStyles(theme);
+
   return (
     <div
       style={{
         ...styles.card,
+        ...tokens.surface,
         ...(tone === "success" ? styles.successCard : {}),
         ...(tone === "danger" ? styles.dangerCard : {}),
       }}
@@ -253,7 +263,7 @@ const styles: Record<string, CSSProperties> = {
   badgeDenied: { background: "#dc2626" },
   detailGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12, marginTop: 14 },
   detailLabel: { color: "#64748b", fontSize: 11, fontWeight: 900, textTransform: "uppercase" },
-  detailValue: { marginTop: 3, color: "#0f172a", fontSize: 14, fontWeight: 800 },
+  detailValue: { marginTop: 3, color: "inherit", fontSize: 14, fontWeight: 800 },
   emptyState: { background: "#fff", border: "1px dashed #cbd5e1", borderRadius: 8, padding: 18, color: "#64748b" },
   error: { marginBottom: 12, border: "1px solid #fecaca", borderRadius: 8, padding: "10px 12px", background: "#fef2f2", color: "#991b1b", fontWeight: 800 },
 };

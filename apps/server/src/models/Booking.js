@@ -39,18 +39,20 @@ const bookingSchema = new mongoose.Schema(
 
     paymentMethod: {
       type: String,
-      enum: ["PAY_LATER", "MOMO", "CASH"],
+      enum: ["PAY_LATER", "PAYSTACK", "MOMO", "USSD", "CASH"],
       default: "PAY_LATER",
     },
 
     paymentProvider: {
       type: String,
-      enum: ["PAY_LATER", "MTN_MOMO", "TELECEL_CASH", "AIRTELTIGO_MONEY", "CASH"],
+      enum: ["PAY_LATER", "PAYSTACK", "MTN_MOMO", "TELECEL_CASH", "AIRTELTIGO_MONEY", "CASH"],
       default: "PAY_LATER",
     },
 
+    paymentChannel: String,
     paymentPhone: String,
     paymentReference: String,
+    paymentAuthorizationUrl: String,
     paymentNote: String,
 
     amount: Number,

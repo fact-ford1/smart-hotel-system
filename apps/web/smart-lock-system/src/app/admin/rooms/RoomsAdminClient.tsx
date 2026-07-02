@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useState, type CSSProperties, type SVGProps } from "react";
 import useAuthGuard from "@/hooks/useAuthGuard";
 import { adminFetch } from "@/lib/adminFetch";
+import { adminThemeStyles, useAdminTheme } from "@/hooks/useAdminTheme";
 
 type RoomStatus = "AVAILABLE" | "OCCUPIED" | "MAINTENANCE" | "OUT_OF_SERVICE";
 
@@ -33,6 +34,10 @@ const API_BASE = "http://localhost:5000";
 
 export default function RoomsAdminClient() {
   useAuthGuard("admin");
+  const theme = useAdminTheme();
+  const tokens = adminThemeStyles(theme);
+  const themedInput = { ...styles.input, ...tokens.input };
+  const themedChip = { ...styles.facilityChip, ...tokens.subtleSurface };
 
   const [rooms, setRooms] = useState<RoomRecord[]>([]);
   const [loading, setLoading] = useState(false);
@@ -279,7 +284,7 @@ export default function RoomsAdminClient() {
   }
 
   return (
-    <div style={styles.container}>
+    <div style={{ ...styles.container, ...tokens.page }}>
       <div style={styles.header}>
         <div>
           <p style={styles.eyebrow}>Room inventory</p>
@@ -292,7 +297,7 @@ export default function RoomsAdminClient() {
 
       {message ? <div style={styles.message}>{message}</div> : null}
 
-      <section style={styles.panel}>
+      <section style={{ ...styles.panel, ...tokens.surface }}>
         <div style={styles.sectionHeader}>
           <PlusIcon />
           <h2 style={styles.sectionTitle}>Add room</h2>
@@ -303,12 +308,12 @@ export default function RoomsAdminClient() {
             value={form.roomNumber}
             placeholder="Room number"
             onChange={(event) => setForm({ ...form, roomNumber: event.target.value })}
-            style={styles.input}
+            style={themedInput}
           />
           <select
             value={form.type}
             onChange={(event) => setForm({ ...form, type: event.target.value })}
-            style={styles.input}
+            style={themedInput}
           >
             <option value="STANDARD">Standard</option>
             <option value="DELUXE">Deluxe</option>
@@ -321,7 +326,7 @@ export default function RoomsAdminClient() {
             value={form.price}
             placeholder="Price"
             onChange={(event) => setForm({ ...form, price: event.target.value })}
-            style={styles.input}
+            style={themedInput}
           />
         </div>
 
@@ -333,13 +338,13 @@ export default function RoomsAdminClient() {
               return (
                 <label
                   key={facility}
-                  style={{ ...styles.facilityChip, ...(checked ? styles.facilityChipActive : {}) }}
+                  style={{ ...themedChip, ...(checked ? styles.facilityChipActive : {}) }}
                 >
                   <input
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggleFacility(facility)}
-                    style={styles.checkbox}
+                  style={styles.checkbox}
                   />
                   <span>{facility}</span>
                 </label>
@@ -355,6 +360,7 @@ export default function RoomsAdminClient() {
               onClick={() => setForm({ ...form, status: "AVAILABLE", maintenanceReason: "" })}
               style={{
                 ...styles.statusButton,
+                ...tokens.subtleSurface,
                 ...(form.status === "AVAILABLE" ? styles.statusButtonActive : {}),
               }}
             >
@@ -365,6 +371,7 @@ export default function RoomsAdminClient() {
               onClick={() => setForm({ ...form, status: "MAINTENANCE" })}
               style={{
                 ...styles.statusButton,
+                ...tokens.subtleSurface,
                 ...(form.status === "MAINTENANCE" ? styles.statusButtonWarning : {}),
               }}
             >
@@ -378,7 +385,7 @@ export default function RoomsAdminClient() {
               value={form.maintenanceReason}
               onChange={(event) => setForm({ ...form, maintenanceReason: event.target.value })}
               placeholder="Reason for maintenance"
-              style={{ ...styles.input, marginTop: 10 }}
+              style={{ ...themedInput, marginTop: 10 }}
             />
           ) : null}
         </div>
@@ -391,7 +398,7 @@ export default function RoomsAdminClient() {
             multiple
             accept="image/*"
             onChange={(event) => setSelectedImages(event.target.files)}
-            style={styles.fileInput}
+            style={{ ...styles.fileInput, ...tokens.input }}
           />
           <p style={styles.helpText}>Choose at least 5 images for the room slideshow.</p>
         </div>
@@ -404,7 +411,7 @@ export default function RoomsAdminClient() {
 
       <section style={styles.roomGrid}>
         {rooms.map((room) => (
-          <article key={room._id} style={styles.roomCard}>
+          <article key={room._id} style={{ ...styles.roomCard, ...tokens.surface }}>
             <div style={styles.roomTopRow}>
               <div>
                 <h3 style={styles.roomTitle}>Room {room.roomNumber}</h3>
@@ -428,18 +435,18 @@ export default function RoomsAdminClient() {
             </div>
 
             {editingRoomId === room._id ? (
-              <div style={styles.editBox}>
+              <div style={{ ...styles.editBox, ...tokens.subtleSurface }}>
                 <div style={styles.formGrid}>
                   <input
                     value={editForm.roomNumber}
                     onChange={(event) => setEditForm({ ...editForm, roomNumber: event.target.value })}
                     placeholder="Room number"
-                    style={styles.input}
+                    style={themedInput}
                   />
                   <select
                     value={editForm.type}
                     onChange={(event) => setEditForm({ ...editForm, type: event.target.value })}
-                    style={styles.input}
+                    style={themedInput}
                   >
                     <option value="STANDARD">Standard</option>
                     <option value="DELUXE">Deluxe</option>
@@ -452,7 +459,7 @@ export default function RoomsAdminClient() {
                     value={editForm.price}
                     onChange={(event) => setEditForm({ ...editForm, price: event.target.value })}
                     placeholder="Price"
-                    style={styles.input}
+                    style={themedInput}
                   />
                 </div>
 
@@ -462,7 +469,7 @@ export default function RoomsAdminClient() {
                     return (
                       <label
                         key={`${room._id}-edit-${facility}`}
-                        style={{ ...styles.facilityChip, ...(checked ? styles.facilityChipActive : {}) }}
+                        style={{ ...themedChip, ...(checked ? styles.facilityChipActive : {}) }}
                       >
                         <input
                           type="checkbox"
@@ -481,7 +488,7 @@ export default function RoomsAdminClient() {
                     <CheckCircleIcon />
                     <span>Save changes</span>
                   </button>
-                  <button onClick={cancelEditRoom} style={styles.secondaryPlainButton}>
+                  <button onClick={cancelEditRoom} style={{ ...styles.secondaryPlainButton, ...tokens.subtleSurface }}>
                     Cancel
                   </button>
                 </div>
@@ -496,7 +503,7 @@ export default function RoomsAdminClient() {
                   setMaintenanceNotes((prev) => ({ ...prev, [room._id]: event.target.value }))
                 }
                 placeholder="Reason required before maintenance"
-                style={styles.input}
+                style={themedInput}
               />
               {room.status === "MAINTENANCE" && room.maintenance?.reason ? (
                 <p style={styles.helpText}>Current reason: {room.maintenance.reason}</p>
@@ -543,12 +550,12 @@ export default function RoomsAdminClient() {
                   />
                 ))
               ) : (
-                <div style={styles.emptyGallery}>No slideshow images</div>
+                <div style={{ ...styles.emptyGallery, ...tokens.subtleSurface }}>No slideshow images</div>
               )}
             </div>
 
             <div style={styles.replaceGalleryRow}>
-              <label style={styles.fileButton}>
+              <label style={{ ...styles.fileButton, ...tokens.subtleSurface }}>
                 <ImageIcon />
                 <span>{uploadingRoomId === room._id ? "Uploading..." : "Replace slideshow"}</span>
                 <input
@@ -710,7 +717,8 @@ const styles: Record<string, CSSProperties> = {
     marginBottom: 8,
     fontSize: 13,
     fontWeight: 800,
-    color: "#334155",
+    color: "inherit",
+    opacity: 0.78,
   },
   facilitiesGrid: {
     display: "flex",
@@ -773,7 +781,8 @@ const styles: Record<string, CSSProperties> = {
   },
   helpText: {
     margin: "6px 0 0",
-    color: "#64748b",
+    color: "inherit",
+    opacity: 0.72,
     fontSize: 12,
   },
   primaryButton: {
@@ -836,7 +845,8 @@ const styles: Record<string, CSSProperties> = {
   },
   roomMeta: {
     margin: "4px 0 0",
-    color: "#64748b",
+    color: "inherit",
+    opacity: 0.72,
     fontSize: 13,
   },
   statusBadge: {
@@ -862,7 +872,8 @@ const styles: Record<string, CSSProperties> = {
     fontWeight: 800,
   },
   muted: {
-    color: "#94a3b8",
+    color: "inherit",
+    opacity: 0.6,
     fontSize: 13,
   },
   maintenanceBox: {

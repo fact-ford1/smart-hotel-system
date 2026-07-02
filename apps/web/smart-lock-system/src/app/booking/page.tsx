@@ -22,22 +22,22 @@ type GuestUser = {
 };
 
 type PaymentTiming = "PAY_NOW" | "PAY_LATER";
-type PaymentMethod = "MOMO" | "CASH";
-type PaymentProvider = "MTN_MOMO" | "TELECEL_CASH" | "AIRTELTIGO_MONEY";
+type PaymentMethod = "PAYSTACK" | "CASH";
+type PaystackChannel = "checkout" | "mobile_money" | "ussd";
 
 type BookingResult = {
   bookingId?: string;
   paymentStatus?: string;
   amount?: number;
   paymentMethod?: string;
-  paymentProvider?: string;
   paymentNote?: string;
+  paymentAuthorizationUrl?: string;
 };
 
-const mobileMoneyNetworks: Array<{ value: PaymentProvider; label: string }> = [
-  { value: "MTN_MOMO", label: "MTN Mobile Money" },
-  { value: "TELECEL_CASH", label: "Telecel Cash" },
-  { value: "AIRTELTIGO_MONEY", label: "AirtelTigo Money" },
+const paystackChannels: Array<{ value: PaystackChannel; label: string }> = [
+  { value: "checkout", label: "Paystack checkout" },
+  { value: "mobile_money", label: "Paystack Mobile Money" },
+  { value: "ussd", label: "Paystack USSD" },
 ];
 
 export default function BookingPage() {
@@ -67,8 +67,8 @@ export default function BookingPage() {
   const [checkOut, setCheckOut] = useState("");
   const [loading, setLoading] = useState(false);
   const [paymentTiming, setPaymentTiming] = useState<PaymentTiming>("PAY_NOW");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("MOMO");
-  const [paymentProvider, setPaymentProvider] = useState<PaymentProvider>("MTN_MOMO");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("PAYSTACK");
+  const [paymentChannel, setPaymentChannel] = useState<PaystackChannel>("checkout");
   const [paymentPhone, setPaymentPhone] = useState(getGuestFromStorage().phone);
   const [bookingResult, setBookingResult] = useState<BookingResult | null>(null);
   const [authReady] = useState(() => {
@@ -113,13 +113,13 @@ export default function BookingPage() {
   }
 
   const totalPrice = calculateDays() * (room?.price || 0);
-  const selectedNetwork = mobileMoneyNetworks.find((network) => network.value === paymentProvider);
+  const selectedPaystackChannel = paystackChannels.find((channel) => channel.value === paymentChannel);
   const paymentSummary =
     paymentTiming === "PAY_LATER"
       ? "Pay later from your account"
       : paymentMethod === "CASH"
         ? "Physical cash at reception"
-        : `${selectedNetwork?.label || "Mobile Money"} now`;
+        : `${selectedPaystackChannel?.label || "Paystack checkout"} now`;
 
   const getRoomImage = () => {
     const image = room?.coverImage || room?.images?.[0];
@@ -133,8 +133,11 @@ export default function BookingPage() {
     if (!checkIn || !checkOut) return alert("Please select your stay dates");
     if (calculateDays() <= 0) return alert("Check-out date must be after check-in date");
     if (!fullName || !phone) return alert("Please confirm your guest details");
-    if (paymentTiming === "PAY_NOW" && paymentMethod === "MOMO" && !paymentPhone) {
-      return alert("Please enter the Mobile Money phone number");
+    if (paymentTiming === "PAY_NOW" && paymentMethod === "PAYSTACK" && !email) {
+      return alert("Please enter your email for Paystack payment and notifications");
+    }
+    if (paymentTiming === "PAY_NOW" && paymentMethod === "PAYSTACK" && !paymentPhone) {
+      return alert("Please enter the phone number for payment notifications");
     }
 
     setLoading(true);
@@ -150,26 +153,26 @@ export default function BookingPage() {
         checkOutAt: checkOut,
         paymentChoice: paymentTiming,
         paymentMethod: paymentTiming === "PAY_NOW" ? paymentMethod : "PAY_LATER",
-        paymentProvider:
-          paymentTiming === "PAY_NOW"
-            ? paymentMethod === "MOMO"
-              ? paymentProvider
-              : "CASH"
-            : "PAY_LATER",
-        paymentPhone: paymentTiming === "PAY_NOW" && paymentMethod === "MOMO" ? paymentPhone : phone,
+        paymentChannel: paymentTiming === "PAY_NOW" && paymentMethod === "PAYSTACK" ? paymentChannel : "",
+        paymentPhone: paymentTiming === "PAY_NOW" && paymentMethod === "PAYSTACK" ? paymentPhone : phone,
       }),
     });
 
     setLoading(false);
 
     if (res?.ok) {
+      if (res.payment?.authorizationUrl) {
+        window.location.assign(res.payment.authorizationUrl);
+        return;
+      }
+
       setBookingResult({
         bookingId: res.booking?.bookingId,
         paymentStatus: res.booking?.paymentStatus,
         amount: res.booking?.amount ?? totalPrice,
         paymentMethod: res.booking?.paymentMethod,
-        paymentProvider: res.booking?.paymentProvider,
         paymentNote: res.booking?.paymentNote,
+        paymentAuthorizationUrl: res.booking?.paymentAuthorizationUrl,
       });
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
@@ -393,13 +396,13 @@ export default function BookingPage() {
               <div style={styles.optionGrid}>
                 <button
                   type="button"
-                  onClick={() => setPaymentMethod("MOMO")}
+                  onClick={() => setPaymentMethod("PAYSTACK")}
                   style={{
                     ...styles.optionButton,
-                    ...(paymentMethod === "MOMO" ? styles.optionButtonActive : {}),
+                    ...(paymentMethod === "PAYSTACK" ? styles.optionButtonActive : {}),
                   }}
                 >
-                  Mobile Money
+                  Paystack
                 </button>
                 <button
                   type="button"
@@ -413,28 +416,32 @@ export default function BookingPage() {
                 </button>
               </div>
 
-              {paymentMethod === "MOMO" ? (
+              {paymentMethod === "PAYSTACK" ? (
                 <>
-                  <p style={styles.label}>Mobile Money network</p>
-                  <select
-                    value={paymentProvider}
-                    onChange={(e) => setPaymentProvider(e.target.value as PaymentProvider)}
-                    style={styles.input}
-                  >
-                    {mobileMoneyNetworks.map((network) => (
-                      <option key={network.value} value={network.value}>
-                        {network.label}
-                      </option>
+                  <p style={styles.label}>Paystack channel</p>
+                  <div style={styles.optionGrid}>
+                    {paystackChannels.map((channel) => (
+                      <button
+                        key={channel.value}
+                        type="button"
+                        onClick={() => setPaymentChannel(channel.value)}
+                        style={{
+                          ...styles.optionButton,
+                          ...(paymentChannel === channel.value ? styles.optionButtonActive : {}),
+                        }}
+                      >
+                        {channel.label}
+                      </button>
                     ))}
-                  </select>
+                  </div>
                   <input
-                    placeholder="Mobile Money phone number"
+                    placeholder="Phone number for payment notifications"
                     value={paymentPhone}
                     onChange={(e) => setPaymentPhone(e.target.value)}
                     style={styles.input}
                   />
                   <p style={styles.infoText}>
-                    The system records this Mobile Money payment with a transaction reference.
+                    Paystack will process the payment and the system will mark this booking paid after verification.
                   </p>
                 </>
               ) : (

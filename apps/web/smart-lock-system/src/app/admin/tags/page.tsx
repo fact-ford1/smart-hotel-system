@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type SVGProps } from "react";
 import { adminFetch } from "@/lib/adminFetch";
+import { adminThemeStyles, useAdminTheme } from "@/hooks/useAdminTheme";
 
 type Booking = {
   _id: string;
@@ -15,6 +16,8 @@ type Booking = {
 };
 
 export default function AdminTagsPage() {
+  const theme = useAdminTheme();
+  const tokens = adminThemeStyles(theme);
   const [uid, setUid] = useState("");
   const [bookingId, setBookingId] = useState("");
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -50,7 +53,11 @@ export default function AdminTagsPage() {
   }
 
   useEffect(() => {
-    void loadBookings();
+    const timer = window.setTimeout(() => {
+      void loadBookings();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, []);
 
   async function assign() {
@@ -89,7 +96,7 @@ export default function AdminTagsPage() {
   }
 
   return (
-    <div style={styles.wrapper}>
+    <div style={{ ...styles.wrapper, ...tokens.page }}>
       <section style={styles.left}>
         <div style={styles.titleRow}>
           <KeyIcon />
@@ -99,10 +106,10 @@ export default function AdminTagsPage() {
           </div>
         </div>
 
-        <div style={styles.card}>
+        <div style={{ ...styles.card, ...tokens.surface }}>
           <label style={styles.label}>RFID UID</label>
           <input
-            style={styles.input}
+            style={{ ...styles.input, ...tokens.input }}
             value={uid}
             onChange={(event) => setUid(event.target.value)}
             placeholder="Enter UID"
@@ -110,7 +117,7 @@ export default function AdminTagsPage() {
 
           <label style={styles.label}>Booking</label>
           <select
-            style={styles.select}
+            style={{ ...styles.select, ...tokens.input }}
             value={bookingId}
             onChange={(event) => setBookingId(event.target.value)}
           >
@@ -134,7 +141,7 @@ export default function AdminTagsPage() {
             <span>{loading ? "Assigning..." : "Assign tag"}</span>
           </button>
 
-          {msg ? <div style={styles.message}>{msg}</div> : null}
+          {msg ? <div style={{ ...styles.message, ...tokens.subtleSurface }}>{msg}</div> : null}
         </div>
       </section>
 
@@ -146,10 +153,10 @@ export default function AdminTagsPage() {
 
         <div style={styles.bookingList}>
           {bookings.length === 0 ? (
-            <div style={styles.emptyState}>No bookings available for tag assignment.</div>
+            <div style={{ ...styles.emptyState, ...tokens.subtleSurface }}>No bookings available for tag assignment.</div>
           ) : (
             bookings.map((booking) => (
-              <article key={booking._id} style={styles.bookingCard}>
+              <article key={booking._id} style={{ ...styles.bookingCard, ...tokens.surface }}>
                 <div style={styles.row}>
                   <strong>Room {getRoomLabel(booking)}</strong>
                   <span style={{ ...styles.badge, background: statusColor(booking.status) }}>

@@ -1,10 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { verifyOTP } from "@/lib/auth";
 import { useSearchParams, useRouter } from "next/navigation";
 
 export default function VerifyPage() {
+  return (
+    <Suspense fallback={<div style={{ padding: 40 }}>Loading verification…</div>}>
+      <VerifyContent />
+    </Suspense>
+  );
+}
+
+function VerifyContent() {
   const params = useSearchParams();
   const router = useRouter();
 
@@ -36,9 +44,7 @@ export default function VerifyPage() {
         placeholder="Enter OTP"
       />
 
-      <button onClick={handleVerify}>
-        Verify
-      </button>
+      <button onClick={handleVerify}>Verify</button>
     </div>
   );
 }

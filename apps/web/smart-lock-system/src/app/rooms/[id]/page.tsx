@@ -1232,8 +1232,8 @@ export default function RoomDetailsPage() {
   }
 
   const images =
-    room.images?.length > 0
-      ? room.images
+    (room.images?.length ?? 0) > 0
+      ? room.images ?? ["/hotel/default-room.jpg"]
       : ["/hotel/default-room.jpg"];
 
   const getImage = (img: string) => {
@@ -1347,7 +1347,17 @@ export default function RoomDetailsPage() {
             <div>✔ Instant confirmation</div>
           </div>
 
-          <div style={styles.status(room.status)}>
+          <div
+            style={{
+              marginTop: 12,
+              padding: "8px 12px",
+              borderRadius: 999,
+              background: room.status === "AVAILABLE" ? "#10b981" : room.status === "MAINTENANCE" ? "#f59e0b" : "#ef4444",
+              width: "fit-content",
+              color: "white",
+              fontWeight: 600,
+            }}
+          >
             {room.status}
           </div>
 
@@ -1356,7 +1366,16 @@ export default function RoomDetailsPage() {
             onClick={() =>
               router.push(`/booking?roomId=${room._id}`)
             }
-            style={styles.bookBtn(room.status)}
+            style={{
+              marginTop: 16,
+              padding: "14px 18px",
+              borderRadius: 12,
+              border: "none",
+              background: room.status === "AVAILABLE" ? "#3b82f6" : "#9ca3af",
+              color: "white",
+              cursor: room.status === "AVAILABLE" ? "pointer" : "not-allowed",
+              fontWeight: 700,
+            }}
           >
             {room.status === "AVAILABLE"
               ? "Reserve / Book Now"
@@ -1374,12 +1393,7 @@ export default function RoomDetailsPage() {
 
 /* ================= STYLES ================= */
 
-type StatusStyle = (status?: string) => CSSProperties;
-
-type RoomDetailStyles = Record<string, CSSProperties> & {
-  status: StatusStyle;
-  bookBtn: StatusStyle;
-};
+type RoomDetailStyles = Record<string, CSSProperties>;
 
 const styles: RoomDetailStyles = {
 
@@ -1553,31 +1567,23 @@ const styles: RoomDetailStyles = {
     gap: 5,
   },
 
-  status: (status?: string) => ({
+  status: {
     marginTop: 15,
     padding: "6px 10px",
     borderRadius: 10,
-    background:
-      status === "AVAILABLE"
-        ? "#16a34a"
-        : status === "MAINTENANCE"
-        ? "#f59e0b"
-        : "#ef4444",
     width: "fit-content",
-  }),
+  },
 
-  bookBtn: (status?: string) => ({
+  bookBtn: {
     marginTop: 20,
     width: "100%",
     padding: 14,
     borderRadius: 10,
     border: "none",
-    cursor: status === "AVAILABLE" ? "pointer" : "not-allowed",
     fontWeight: "bold",
     color: "#fff",
-    background:
-      status === "AVAILABLE" ? "#2563eb" : "#6b7280",
-  }),
+    background: "#2563eb",
+  },
 
   small: {
     marginTop: 10,

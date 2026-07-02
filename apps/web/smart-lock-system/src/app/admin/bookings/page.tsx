@@ -1,11 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { adminFetch } from "@/lib/adminFetch";
 import { socket } from "@/lib/socket";
+import { adminThemeStyles, useAdminTheme } from "@/hooks/useAdminTheme";
+
+type AdminBooking = {
+  _id: string;
+  status?: string;
+  guestId?: { fullName?: string };
+  roomId?: { roomNumber?: string | number };
+};
+
+type BookingSocketUpdate = {
+  type?: "NEW_BOOKING" | "CHECK_IN" | "CHECK_OUT";
+  booking?: AdminBooking;
+};
 
 export default function BookingsPage() {
-  const [bookings, setBookings] = useState<any[]>([]);
+  const theme = useAdminTheme();
+  const tokens = adminThemeStyles(theme);
+  const [bookings, setBookings] = useState<AdminBooking[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,13 +48,15 @@ export default function BookingsPage() {
 
   // ---------------- INIT + SOCKET ----------------
   useEffect(() => {
-    load();
+    const timer = window.setTimeout(() => {
+      void load();
+    }, 0);
 
     // 🔴 REAL TIME LISTENER
-    socket.on("booking-updated", (data) => {
+    socket.on("booking-updated", (data: BookingSocketUpdate) => {
       console.log("LIVE UPDATE:", data);
 
-      if (data.type === "NEW_BOOKING") {
+      if (data.type === "NEW_BOOKING" && data.booking) {
         setBookings((prev) => [data.booking, ...prev]);
       }
 
@@ -49,12 +66,13 @@ export default function BookingsPage() {
     });
 
     return () => {
+      window.clearTimeout(timer);
       socket.off("booking-updated");
     };
   }, []);
 
   return (
-    <div style={styles.page}>
+    <div style={{ ...styles.page, ...tokens.page }}>
       <div style={styles.header}>
         <h1 style={styles.title}>🏨 Live Bookings Dashboard</h1>
         <p style={styles.subtitle}>
@@ -69,7 +87,7 @@ export default function BookingsPage() {
       {/* GRID */}
       <div style={styles.grid}>
         {bookings.map((b) => (
-          <div key={b._id} style={styles.card}>
+          <div key={b._id} style={{ ...styles.card, ...tokens.surface }}>
             <div style={styles.topRow}>
               <b>Room {b.roomId?.roomNumber}</b>
 
@@ -98,7 +116,7 @@ export default function BookingsPage() {
 
 /* ================= UI ================= */
 
-const styles: any = {
+const styles: Record<string, CSSProperties> = {
   page: {
     padding: 24,
     minHeight: "100vh",

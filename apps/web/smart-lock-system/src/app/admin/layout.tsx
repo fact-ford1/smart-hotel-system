@@ -1,20 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode, type SVGProps } from "react";
 
 const navItems = [
   { label: "Dashboard", href: "/admin/dashboard" },
   { label: "Rooms", href: "/admin/rooms" },
   { label: "Bookings", href: "/admin/bookings" },
+  { label: "Payments", href: "/admin/payments" },
   { label: "Tags", href: "/admin/tags" },
   { label: "Staff", href: "/admin/staff" },
   { label: "Logs", href: "/admin/logs" },
+  { label: "Logout", href: null },
 ];
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [now, setNow] = useState("--:--:--");
   const [hydrated, setHydrated] = useState(false);
@@ -22,9 +25,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("admin-theme");
     const initialTheme = savedTheme === "light" ? "light" : "dark";
-
-    setTheme(initialTheme);
-    setHydrated(true);
+    const themeTimer = window.setTimeout(() => {
+      setTheme(initialTheme);
+      setHydrated(true);
+    }, 0);
 
     const syncClock = () => {
       setNow(new Date().toLocaleTimeString());
@@ -32,7 +36,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     syncClock();
 
     const timer = window.setInterval(syncClock, 1000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearTimeout(themeTimer);
+      window.clearInterval(timer);
+    };
   }, []);
 
   useEffect(() => {
@@ -42,11 +49,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }, [hydrated, theme]);
 
   const activeLabel = useMemo(() => {
-    const match = navItems.find((item) => pathname === item.href || pathname.startsWith(item.href));
+    const match = navItems.find((item) => item.href && (pathname === item.href || pathname.startsWith(item.href)));
     return match?.label ?? "Operations";
   }, [pathname]);
 
-  const isActive = (href: string) => pathname === href || pathname.startsWith(href);
+  const isActive = (href: string | null) => {
+    if (!href) return false;
+    return pathname === href || pathname.startsWith(href);
+  };
 
   const shellStyle =
     theme === "dark"
@@ -58,6 +68,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           background: "linear-gradient(135deg, #f7faff 0%, #eef3ff 100%)",
           color: "#0f172a",
         };
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("role");
+    localStorage.removeItem("user");
+    router.replace("/login");
+  };
 
   return (
     <div style={{ ...styles.shell, ...shellStyle }}>
@@ -73,22 +90,28 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         </div>
 
         <nav style={styles.navList}>
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              style={{
-                ...styles.navLink,
-                ...(isActive(item.href)
-                  ? theme === "dark"
-                    ? styles.navLinkActiveDark
-                    : styles.navLinkActiveLight
-                  : {}),
-              }}
-            >
-              {item.label}
-            </Link>
-          ))}
+          {navItems.map((item) =>
+            item.href ? (
+              <Link
+                key={item.label}
+                href={item.href}
+                style={{
+                  ...styles.navLink,
+                  ...(isActive(item.href)
+                    ? theme === "dark"
+                      ? styles.navLinkActiveDark
+                      : styles.navLinkActiveLight
+                    : {}),
+                }}
+              >
+                {item.label}
+              </Link>
+            ) : (
+              <button key={item.label} onClick={handleLogout} style={styles.navButton}>
+                {item.label}
+              </button>
+            )
+          )}
         </nav>
 
         <div style={{ ...styles.sidePanel, ...(theme === "dark" ? styles.sidePanelDark : styles.sidePanelLight) }}>
@@ -218,6 +241,17 @@ const styles: Record<string, CSSProperties> = {
   navLinkActiveLight: {
     background: "linear-gradient(90deg, rgba(65,105,225,0.16), rgba(212,175,55,0.16))",
     color: "#0f172a",
+  },
+  navButton: {
+    textAlign: "left",
+    border: "none",
+    color: "inherit",
+    padding: "10px 12px",
+    borderRadius: 8,
+    fontSize: 14,
+    fontWeight: 600,
+    background: "transparent",
+    cursor: "pointer",
   },
   sidePanel: {
     marginTop: "auto",

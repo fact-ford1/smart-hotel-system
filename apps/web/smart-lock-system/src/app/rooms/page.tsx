@@ -61,7 +61,9 @@ export default function HomePage() {
       );
     });
 
-    return () => socket.disconnect();
+    return () => {
+      socket.disconnect();
+    };
   }, []);
 
   const filteredRooms =
@@ -129,8 +131,41 @@ export default function HomePage() {
 
               {/* STATUS PULSE */}
               <div style={styles.statusWrap}>
-                <span style={styles.pulse(room.status)} />
-                <div style={styles.badge(room.status)}>
+                <span
+                  style={{
+                    width: 10,
+                    height: 10,
+                    borderRadius: "50%",
+                    background:
+                      room.status === "AVAILABLE"
+                        ? "#22c55e"
+                        : room.status === "MAINTENANCE"
+                        ? "#f59e0b"
+                        : "#ef4444",
+                    boxShadow:
+                      room.status === "AVAILABLE"
+                        ? "0 0 12px #22c55e"
+                        : room.status === "MAINTENANCE"
+                        ? "0 0 12px #f59e0b"
+                        : "0 0 12px #ef4444",
+                    animation: "pulse 1.5s infinite",
+                  }}
+                />
+                <div
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 700,
+                    padding: "4px 10px",
+                    borderRadius: 999,
+                    background:
+                      room.status === "AVAILABLE"
+                        ? "rgba(22,163,74,0.9)"
+                        : room.status === "MAINTENANCE"
+                        ? "rgba(245,158,11,0.9)"
+                        : "rgba(0,0,0,0.4)",
+                    backdropFilter: "blur(10px)",
+                  }}
+                >
                   {room.status}
                 </div>
               </div>
@@ -167,12 +202,7 @@ export default function HomePage() {
 
 /* ================= LEVEL 3 ANIMATED UI ================= */
 
-type StatusStyle = (status?: string) => CSSProperties;
-
-type RoomStyles = Record<string, CSSProperties> & {
-  pulse: StatusStyle;
-  badge: StatusStyle;
-};
+type RoomStyles = Record<string, CSSProperties>;
 
 const styles: RoomStyles = {
   page: {
@@ -262,38 +292,23 @@ const styles: RoomStyles = {
     gap: 8,
   },
 
-  pulse: (status?: string) => ({
+  pulse: {
     width: 10,
     height: 10,
     borderRadius: "50%",
-    background:
-      status === "AVAILABLE"
-        ? "#22c55e"
-        : status === "MAINTENANCE"
-        ? "#f59e0b"
-        : "#ef4444",
-    boxShadow:
-      status === "AVAILABLE"
-        ? "0 0 12px #22c55e"
-        : status === "MAINTENANCE"
-        ? "0 0 12px #f59e0b"
-        : "0 0 12px #ef4444",
+    background: "#22c55e",
+    boxShadow: "0 0 12px #22c55e",
     animation: "pulse 1.5s infinite",
-  }),
+  },
 
-  badge: (status?: string) => ({
+  badge: {
     fontSize: 11,
     fontWeight: 700,
     padding: "4px 10px",
     borderRadius: 999,
-    background:
-      status === "AVAILABLE"
-        ? "rgba(22,163,74,0.9)"
-        : status === "MAINTENANCE"
-        ? "rgba(245,158,11,0.9)"
-        : "rgba(0,0,0,0.4)",
+    background: "rgba(22,163,74,0.9)",
     backdropFilter: "blur(10px)",
-  }),
+  },
 
   priceTag: {
     position: "absolute",

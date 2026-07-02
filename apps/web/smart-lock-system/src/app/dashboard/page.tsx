@@ -29,16 +29,17 @@ type Booking = {
   amount?: number;
   paymentMethod?: string;
   paymentProvider?: string;
+  paymentAuthorizationUrl?: string;
   paymentReference?: string;
   paymentNote?: string;
 };
 
-type PaymentProvider = "MTN_MOMO" | "TELECEL_CASH" | "AIRTELTIGO_MONEY";
+type PaystackChannel = "checkout" | "mobile_money" | "ussd";
 
-const mobileMoneyNetworks: Array<{ value: PaymentProvider; label: string }> = [
-  { value: "MTN_MOMO", label: "MTN" },
-  { value: "TELECEL_CASH", label: "Telecel" },
-  { value: "AIRTELTIGO_MONEY", label: "AirtelTigo" },
+const paystackChannels: Array<{ value: PaystackChannel; label: string }> = [
+  { value: "checkout", label: "Paystack" },
+  { value: "mobile_money", label: "Mobile Money" },
+  { value: "ussd", label: "USSD" },
 ];
 
 export default function GuestDashboard() {
@@ -102,9 +103,9 @@ export default function GuestDashboard() {
     router.push("/login");
   };
 
-  const handleMobileMoneyPayment = async (booking: Booking, provider: PaymentProvider) => {
+  const handlePaystackPayment = async (booking: Booking, channel: PaystackChannel) => {
     if (!user?.phone) {
-      alert("Your account needs a phone number before Mobile Money payment can be initiated.");
+      alert("Your account needs a phone number before payment can be initiated.");
       return;
     }
 
@@ -115,28 +116,19 @@ export default function GuestDashboard() {
       body: JSON.stringify({
         bookingId: booking._id,
         phone: user.phone,
-        amount: booking.amount || 0,
-        provider,
+        channel,
       }),
     });
 
     setPayingBookingId(null);
 
     if (res?.ok) {
-      setBookings((current) =>
-        current.map((item) =>
-          item._id === booking._id
-            ? {
-                ...item,
-                paymentStatus: "PAID",
-                paymentMethod: "MOMO",
-                paymentProvider: provider,
-                paymentReference: res.payment?.transactionId,
-              }
-            : item
-        )
-      );
-      alert("Payment recorded successfully.");
+      if (res.payment?.authorizationUrl) {
+        window.location.assign(res.payment.authorizationUrl);
+        return;
+      }
+
+      alert(res.message || "Payment session created. Please continue from the payment link.");
     } else {
       alert(res?.message || "Payment failed");
     }
@@ -475,18 +467,18 @@ export default function GuestDashboard() {
                       {booking.paymentNote ? <p>{booking.paymentNote}</p> : null}
                     </div>
                     <div style={styles.bookingActions}>
-                      {mobileMoneyNetworks.map((network) => (
+                      {paystackChannels.map((channel) => (
                         <button
-                          key={network.value}
-                          onClick={() => handleMobileMoneyPayment(booking, network.value)}
+                          key={channel.value}
+                          onClick={() => handlePaystackPayment(booking, channel.value)}
                           disabled={payingBookingId === booking._id}
                           style={{
                             ...styles.actionBtn,
-                            background: network.value === "MTN_MOMO" ? "#f59e0b" : "#10b981",
+                            background: channel.value === "ussd" ? "#0f172a" : "#10b981",
                             opacity: payingBookingId === booking._id ? 0.7 : 1,
                           }}
                         >
-                          {payingBookingId === booking._id ? "Processing..." : `Pay ${network.label}`}
+                          {payingBookingId === booking._id ? "Processing..." : `Pay ${channel.label}`}
                         </button>
                       ))}
                       <button

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { adminFetch } from "@/lib/adminFetch";
 import toast from "react-hot-toast";
+import { adminThemeStyles, useAdminTheme } from "@/hooks/useAdminTheme";
 
 type StaffMember = {
   _id: string;
@@ -14,6 +15,8 @@ type StaffMember = {
 type StaffRole = "receptionist" | "admin";
 
 export default function StaffPage() {
+  const theme = useAdminTheme();
+  const tokens = adminThemeStyles(theme);
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [form, setForm] = useState({
     fullName: "",
@@ -65,23 +68,23 @@ export default function StaffPage() {
   }
 
   return (
-    <div style={{ padding: 30, background: "#f4f6fb", minHeight: "100vh", color: "#0f172a" }}>
+    <div style={{ padding: 30, minHeight: "100vh", ...tokens.page }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20 }}>
         <UsersIcon />
         <h1 style={{ fontSize: 28, margin: 0 }}>Admin staff management</h1>
       </div>
 
-      <div style={card}>
+      <div style={{ ...card, ...tokens.surface }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
           <UserPlusIcon />
           <h2 style={{ margin: 0 }}>Create staff account</h2>
         </div>
 
-        <input placeholder="Full Name" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} style={input} />
-        <input placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} style={input} />
-        <input placeholder="Password" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} style={input} />
-        <input placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} style={input} />
-        <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as StaffRole })} style={input}>
+        <input placeholder="Full Name" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} style={{ ...input, ...tokens.input }} />
+        <input placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} style={{ ...input, ...tokens.input }} />
+        <input placeholder="Password" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} style={{ ...input, ...tokens.input }} />
+        <input placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} style={{ ...input, ...tokens.input }} />
+        <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as StaffRole })} style={{ ...input, ...tokens.input }}>
           <option value="receptionist">Receptionist</option>
           <option value="admin">Admin</option>
         </select>
@@ -93,11 +96,11 @@ export default function StaffPage() {
         <h2 style={{ marginBottom: 12 }}>Staff list</h2>
 
         {staff.map((s) => (
-          <div key={s._id} style={staffCard}>
+          <div key={s._id} style={{ ...staffCard, ...tokens.surface }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
               <div>
                 <p style={{ margin: "0 0 4px", fontWeight: 700 }}>{s.fullName || "Unnamed staff"}</p>
-                <p style={{ margin: 0, color: "#475569" }}>{s.email}</p>
+                <p style={{ margin: 0, ...tokens.muted }}>{s.email}</p>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <span style={{ padding: "4px 8px", borderRadius: 999, background: s.role === "admin" ? "#7c3aed" : "#16a34a", color: "white", fontSize: 12, fontWeight: 700 }}>{s.role}</span>

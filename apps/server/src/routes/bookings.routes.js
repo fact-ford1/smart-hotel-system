@@ -6,7 +6,7 @@ import bcrypt from "bcryptjs";
 import { authMiddleware, requireRole } from "../middleware/auth.middleware.js";
 import { generateBookingId } from "../services/booking.service.js";
 import { generatePIN } from "../services/pin.service.js";
-import { initiatePayment } from "../services/payment.service.js";
+import { initializeBookingPayment } from "../services/payment.service.js";
 
 const router = express.Router();
 
@@ -36,7 +36,7 @@ router.post("/", async (req, res) => {
       checkOutAt,
       paymentChoice = "PAY_LATER",
       paymentMethod = "PAY_LATER",
-      paymentProvider = "PAY_LATER",
+      paymentChannel = "checkout",
       paymentPhone,
     } = req.body;
 
@@ -45,6 +45,13 @@ router.post("/", async (req, res) => {
       return res.status(400).json({
         ok: false,
         message: "Missing required fields",
+      });
+    }
+
+    if (paymentChoice === "PAY_NOW" && paymentMethod !== "CASH" && !email) {
+      return res.status(400).json({
+        ok: false,
+        message: "Email is required for Paystack payment and notifications",
       });
     }
 
@@ -79,38 +86,41 @@ router.post("/", async (req, res) => {
         password: tempPassword,
         role: "guest",
 });
+    } else {
+      if (!guest.fullName && fullName) guest.fullName = fullName;
+      if (!guest.email && email) guest.email = email;
+      await guest.save();
     }
 
     const amount = nights * Number(room.price || 0);
     const normalizedPaymentChoice = paymentChoice === "PAY_NOW" ? "PAY_NOW" : "PAY_LATER";
     const normalizedPaymentMethod =
-      normalizedPaymentChoice === "PAY_NOW" && ["MOMO", "CASH"].includes(paymentMethod)
-        ? paymentMethod
-        : "PAY_LATER";
+      normalizedPaymentChoice === "PAY_NOW" && paymentMethod === "CASH"
+        ? "CASH"
+        : normalizedPaymentChoice === "PAY_NOW"
+          ? "PAYSTACK"
+          : "PAY_LATER";
     const normalizedPaymentProvider =
-      normalizedPaymentMethod === "MOMO" &&
-      ["MTN_MOMO", "TELECEL_CASH", "AIRTELTIGO_MONEY"].includes(paymentProvider)
-        ? paymentProvider
+      normalizedPaymentMethod === "PAYSTACK"
+        ? "PAYSTACK"
         : normalizedPaymentMethod === "CASH"
           ? "CASH"
           : "PAY_LATER";
+    const normalizedPaymentChannel =
+      normalizedPaymentMethod === "PAYSTACK" && ["checkout", "mobile_money", "ussd"].includes(paymentChannel)
+        ? paymentChannel
+        : normalizedPaymentMethod === "PAYSTACK"
+          ? "checkout"
+          : "";
 
     let paymentStatus = "UNPAID";
     let paymentReference = "";
-    let paymentNote = "Guest chose to pay later from their account.";
-
-    if (normalizedPaymentChoice === "PAY_NOW" && normalizedPaymentMethod === "MOMO") {
-      const payment = await initiatePayment({
-        phone: paymentPhone || phone,
-        amount,
-        provider: normalizedPaymentProvider,
-      });
-      paymentStatus = payment.success ? "PAID" : "UNPAID";
-      paymentReference = payment.transactionId;
-      paymentNote = payment.success
-        ? `${normalizedPaymentProvider} payment initiated and recorded.`
-        : `${normalizedPaymentProvider} payment could not be confirmed.`;
-    }
+    let paymentAuthorizationUrl = "";
+    let paymentNote =
+      normalizedPaymentChoice === "PAY_NOW" && normalizedPaymentMethod === "PAYSTACK"
+        ? "Paystack payment will start after booking is created."
+        : "Guest chose to pay later from their account.";
+    let payment = null;
 
     if (normalizedPaymentChoice === "PAY_NOW" && normalizedPaymentMethod === "CASH") {
       paymentNote = "Guest selected physical cash. Reception must collect and confirm payment.";
@@ -128,17 +138,42 @@ router.post("/", async (req, res) => {
       paymentChoice: normalizedPaymentChoice,
       paymentMethod: normalizedPaymentMethod,
       paymentProvider: normalizedPaymentProvider,
+      paymentChannel: normalizedPaymentChannel,
       paymentPhone: paymentPhone || phone,
       paymentReference,
+      paymentAuthorizationUrl,
       paymentNote,
       amount,
       accessPin: generatePIN(),
     });
 
+    if (normalizedPaymentChoice === "PAY_NOW" && normalizedPaymentMethod === "PAYSTACK") {
+      const paymentInit = await initializeBookingPayment({
+        booking,
+        guest,
+        channel: normalizedPaymentChannel,
+        payerPhone: paymentPhone || phone,
+      });
+
+      payment = {
+        reference: paymentInit.reference,
+        authorizationUrl: paymentInit.authorizationUrl,
+        accessCode: paymentInit.accessCode,
+        channel: paymentInit.channel,
+        currency: paymentInit.currency,
+      };
+
+      booking.paymentReference = paymentInit.reference;
+      booking.paymentAuthorizationUrl = paymentInit.authorizationUrl;
+      booking.paymentNote = "Paystack payment started. Awaiting successful verification.";
+      await booking.save();
+    }
+
     return res.json({
       ok: true,
       booking,
       guest,
+      payment,
     });
 
   } catch (err) {

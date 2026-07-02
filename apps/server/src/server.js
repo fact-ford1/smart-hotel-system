@@ -20,6 +20,7 @@ import checkoutRoutes from "./routes/checkout.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import adminUsersRoutes from "./routes/admin.users.routes.js";
 import paymentRoutes from "./routes/payment.routes.js";
+import ussdRoutes from "./routes/ussd.routes.js";
 
 // socket
 import { initSocket } from "./sockets/index.js";
@@ -32,6 +33,7 @@ const app = express();
 // MIDDLEWARE
 // ======================
 app.use(cors());
+app.use("/payments/webhook", express.raw({ type: "application/json" }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -58,6 +60,7 @@ app.use("/checkout", checkoutRoutes);
 app.use("/auth", authRoutes);
 app.use("/admin", adminUsersRoutes);
 app.use("/payments", paymentRoutes);
+app.use("/ussd", ussdRoutes);
 
 
 //========================

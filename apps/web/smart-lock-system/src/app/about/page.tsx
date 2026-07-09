@@ -63,7 +63,7 @@ const testimonials = [
     name: "Lina Morales",
     country: "Dubai",
     review: "Every detail felt tailored to perfection. The smart room experience and service were beyond expectations.",
-    image: "https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?auto=format&fit=crop&w=600&q=80",
+    image: "hotel/background-image.jpg",
   },
   {
     name: "Marcus Chen",
@@ -75,7 +75,7 @@ const testimonials = [
     name: "Sofia Patel",
     country: "London",
     review: "The atmosphere is calm, premium, and deeply welcoming. It felt like a true retreat from the world.",
-    image: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=80",
+    image: "hotel/background-image.jpg",
   },
 ];
 
@@ -849,7 +849,8 @@ export default function AboutPage() {
           <div className="brand">Grand Royal Smart Hotel</div>
           <div className="nav-links">
             <span>About</span>
-            <span>Rooms</span>
+            <span>
+              <button onClick={() => router.push("/rooms")}>Rooms</button></span>
             <span>Dining</span>
             <span>Contact</span>
           </div>
@@ -873,7 +874,7 @@ export default function AboutPage() {
 
       <section className="section story-grid reveal">
         <div className="story-image">
-          <img src="https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?auto=format&fit=crop&w=1200&q=80" alt="Luxury hotel facade" />
+          <img src="hotel/9.jpg" alt="Luxury hotel facade" />
         </div>
         <div className="story-content glass-card">
           <div className="eyebrow" style={{ background: "rgba(65,105,225,0.09)", color: "#4169e1", marginBottom: 16 }}>
@@ -925,7 +926,7 @@ export default function AboutPage() {
         <div className="showcase-grid">
           <div className="showcase-card glass-card">
             <div className="card-image">
-              <img src="https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1400&q=80" alt="Luxury suite" />
+              <img src="hotel/room7.jpg" alt="Luxury suite" />
             </div>
             <div>
               <h3>Luxury Suite</h3>
@@ -935,7 +936,7 @@ export default function AboutPage() {
 
           <div className="showcase-card glass-card">
             <div className="card-image">
-              <img src="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1400&q=80" alt="Executive room" />
+              <img src="hotel/2.jpg" alt="Executive room" />
             </div>
             <div>
               <h3>Executive Room</h3>
@@ -945,7 +946,7 @@ export default function AboutPage() {
 
           <div className="showcase-card glass-card">
             <div className="card-image">
-              <img src="https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=1400&q=80" alt="Infinity pool" />
+              <img src="hotel/room6.jpg" alt="Infinity pool" />
             </div>
             <div>
               <h3>Infinity Pool</h3>
@@ -1090,9 +1091,9 @@ export default function AboutPage() {
           <h2 className="section-title">Interactive Hotel Location</h2>
           <p>Set on the edge of the city, our property offers easy access to the airport, cultural landmarks, fine dining, and premier shopping destinations.</p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16, marginTop: 16 }}>
-            <div><strong>Address</strong><p>12 Royal Avenue, Nairobi, Kenya</p></div>
-            <div><strong>Nearby Airport</strong><p>Jomo Kenyatta International Airport · 25 min</p></div>
-            <div><strong>Tourist Attractions</strong><p>National Museum · Nairobi Arboretum</p></div>
+            <div><strong>Address</strong><p>Ship House, Market-Circle, Tarkwa, Ghana</p></div>
+            <div><strong>Nearby Airport</strong><p>UMaT Tarkwa Campus· 25 min</p></div>
+            <div><strong>Tourist Attractions</strong><p>T n A Stadium ·</p></div>
             <div><strong>Restaurants & Shopping</strong><p>Westlands Mall · Open-air dining</p></div>
           </div>
           <iframe
@@ -1132,7 +1133,7 @@ export default function AboutPage() {
       <footer id="contact">
         <div className="footer-grid">
           <div>
-            <div className="footer-title">Grand Royal Smart Hotel</div>
+            <div className="footer-title">Kiviz Executive Lodge</div>
             <p className="footer-text">Luxury hospitality reimagined through smart systems, refined design, and heartfelt service.</p>
             <div className="footer-socials">
               <a href="#" aria-label="Facebook"><FiFacebook /></a>
@@ -1156,10 +1157,10 @@ export default function AboutPage() {
           <div>
             <div className="footer-title">Contact Information</div>
             <div className="footer-links">
-              <div className="contact-item"><FiMapPin style={{ marginRight: 8 }} /> 12 Royal Avenue, Nairobi</div>
+              <div className="contact-item"><FiMapPin style={{ marginRight: 8 }} /> Ship House,Market-Circle, Tarkwa</div>
               <div className="contact-item"><FiPhone style={{ marginRight: 8 }} /> +254 700 000 000</div>
-              <div className="contact-item"><FiMail style={{ marginRight: 8 }} /> reservations@grandroyal.com</div>
-              <div className="contact-item"><FiGlobe style={{ marginRight: 8 }} /> www.grandroyal.com</div>
+              <div className="contact-item"><FiMail style={{ marginRight: 8 }} /> reservations@kivizexecutivelodge.com</div>
+              <div className="contact-item"><FiGlobe style={{ marginRight: 8 }} /> www.kivizexecutivelodgehotel.com</div>
             </div>
           </div>
           <div>
@@ -1173,7 +1174,7 @@ export default function AboutPage() {
           </div>
         </div>
         <div className="footer-bottom">
-          <span>© 2026 Grand Royal Smart Hotel. All Rights Reserved.</span>
+          <span>© 2026 Kiviz Executive Lodge Hotel. All Rights Reserved.</span>
           <span>Privacy Policy • Terms & Conditions • Cookie Policy</span>
         </div>
       </footer>

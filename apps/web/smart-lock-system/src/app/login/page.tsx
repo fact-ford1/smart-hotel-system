@@ -53,7 +53,7 @@ export default function LoginPage() {
       if (data.user.role === "admin") {
         router.push("/admin/dashboard");
       } else if (data.user.role === "receptionist") {
-        router.push("/reception");
+        router.push("/reception/dashboard");
       } else if (data.user.role === "guest") {
         router.push(getGuestRedirect());
       } else {

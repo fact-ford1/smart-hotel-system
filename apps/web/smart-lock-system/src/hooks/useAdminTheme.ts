@@ -4,11 +4,31 @@ import { useEffect, useState, type CSSProperties } from "react";
 
 export type AdminTheme = "dark" | "light";
 
+// export function useAdminTheme() {
+//   const [theme, setTheme] = useState<AdminTheme>(() => {
+//     if (typeof window === "undefined") return "dark";
+//     return window.localStorage.getItem("admin-theme") === "light" ? "light" : "dark";
+//   });
+
+//   useEffect(() => {
+//     const syncTheme = () => {
+//       setTheme(window.localStorage.getItem("admin-theme") === "light" ? "light" : "dark");
+//     };
+
+//     syncTheme();
+//     window.addEventListener("admin-theme-change", syncTheme);
+//     window.addEventListener("storage", syncTheme);
+
+//     return () => {
+//       window.removeEventListener("admin-theme-change", syncTheme);
+//       window.removeEventListener("storage", syncTheme);
+//     };
+//   }, []);
+
+//   return theme;
+// }
 export function useAdminTheme() {
-  const [theme, setTheme] = useState<AdminTheme>(() => {
-    if (typeof window === "undefined") return "dark";
-    return window.localStorage.getItem("admin-theme") === "light" ? "light" : "dark";
-  });
+  const [theme, setTheme] = useState<AdminTheme>("dark");
 
   useEffect(() => {
     const syncTheme = () => {

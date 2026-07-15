@@ -117,6 +117,37 @@ router.delete(
   }
 );
 
+router.put(
+  "/staff/:id/promote",
+  authMiddleware,
+  requireRole(["admin"]),
+  async (req, res) => {
+    try {
+      const target = await User.findById(req.params.id);
+
+      if (!target) {
+        return res.status(404).json({ ok: false, message: "Staff member not found" });
+      }
+
+      if (target.role === "admin") {
+        return res.status(400).json({ ok: false, message: "This staff member is already an admin" });
+      }
+
+      target.role = "admin";
+      target.mustChangePassword = false;
+      await target.save();
+
+      return res.json({
+        ok: true,
+        message: "Receptionist promoted to admin",
+        user: target,
+      });
+    } catch (err) {
+      return res.status(500).json({ ok: false, message: err.message });
+    }
+  }
+);
+
 router.get(
   "/bookings",
   authMiddleware,

@@ -188,6 +188,10 @@ const styles: Record<string, CSSProperties> = {
     flexDirection: "column",
     gap: 20,
     borderRight: "1px solid rgba(255,255,255,0.12)",
+    position: "sticky",
+    top: 0,
+    height: "100vh",
+    alignSelf: "flex-start",
   },
   sidebarDark: {
     background: "rgba(4, 10, 22, 0.82)",

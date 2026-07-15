@@ -83,7 +83,7 @@ export default function HomePage() {
     <div style={styles.page}>
       {/* HERO */}
       <div style={styles.hero}>
-        <h1 style={styles.title}>🏨 Grand Royal Hotel</h1>
+        <h1 style={styles.title}>🏨 Kiviz Executive Lodge Hotel</h1>
         <p style={styles.subtitle}>
           Live smart room availability system
         </p>

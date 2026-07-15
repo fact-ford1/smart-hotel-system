@@ -1,10 +1,18 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 export default function LoginPage() {
+  return (
+    <Suspense fallback={<div style={styles.wrapper}>Loading login...</div>}>
+      <LoginPageContent />
+    </Suspense>
+  );
+}
+
+function LoginPageContent() {
   const router = useRouter();
   const params = useSearchParams();
   const roomId = params.get("roomId");

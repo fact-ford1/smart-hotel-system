@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import HeroSection from "./component/HeroSection";
 import OTPVerification from "./component/OTPVerification";
@@ -10,13 +10,21 @@ import { styles } from "./styles";
 
 type SignupData = {
   firstName: string;
-  lastName: string;
+  // lastName: string;
   surname: string;
   email: string;
   phone: string;
 };
 
 export default function SignupPage() {
+  return (
+    <Suspense fallback={<div style={styles.page}>Loading signup...</div>}>
+      <SignupPageContent />
+    </Suspense>
+  );
+}
+
+function SignupPageContent() {
   const params = useSearchParams();
   const roomId = params.get("roomId");
   const bookingRedirect = roomId ? `/booking?roomId=${encodeURIComponent(roomId)}` : "";
@@ -28,7 +36,7 @@ export default function SignupPage() {
     if (typeof window === "undefined") {
       return {
         firstName: "",
-        lastName: "",
+        // lastName: "",
         surname: "",
         email: "",
         phone: "",
@@ -40,7 +48,7 @@ export default function SignupPage() {
       if (!saved) {
         return {
           firstName: "",
-          lastName: "",
+          // lastName: "",
           surname: "",
           email: "",
           phone: "",
@@ -50,7 +58,7 @@ export default function SignupPage() {
     } catch {
       return {
         firstName: "",
-        lastName: "",
+        // lastName: "",
         surname: "",
         email: "",
         phone: "",
@@ -103,7 +111,7 @@ export default function SignupPage() {
               <OTPVerification
                 phone={signupData.phone}
                 firstName={signupData.firstName}
-                lastName={signupData.lastName}
+                // lastName={signupData.lastName}
                 surname={signupData.surname}
                 email={signupData.email}
                 roomId={roomId || ""}

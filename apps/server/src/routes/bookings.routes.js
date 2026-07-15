@@ -185,15 +185,14 @@ router.post("/", async (req, res) => {
 });
 
 /**
- * DELETE BOOKING (ADMIN ONLY)
+ * DELETE BOOKING (OWNER OR ADMIN ONLY)
  */
 router.delete(
   "/:id",
   authMiddleware,
-  requireRole(["admin"]),
   async (req, res) => {
     try {
-      const booking = await Booking.findByIdAndDelete(req.params.id);
+      const booking = await Booking.findById(req.params.id);
 
       if (!booking) {
         return res.status(404).json({
@@ -201,6 +200,19 @@ router.delete(
           message: "Booking not found",
         });
       }
+
+      const userId = req.user?._id?.toString() || req.user?.id?.toString();
+      const isOwner = booking.guestId?.toString() === userId;
+      const isAdmin = req.user?.role === "admin";
+
+      if (!isOwner && !isAdmin) {
+        return res.status(403).json({
+          ok: false,
+          message: "You can only cancel your own bookings",
+        });
+      }
+
+      await Booking.findByIdAndDelete(req.params.id);
 
       return res.json({
         ok: true,

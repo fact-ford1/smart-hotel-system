@@ -10,7 +10,7 @@ import { FiMail, FiPhone, FiUser } from "react-icons/fi";
 
 type SignupData = {
   firstName: string;
-  lastName: string;
+  // lastName: string;
   surname: string;
   email: string;
   phone: string;
@@ -39,7 +39,7 @@ export default function SignupForm({ formData, onFormChange, onContinue }: Signu
     const normalizedPhone = normalizePhone(formData.phone);
 
     if (!formData.firstName.trim()) nextErrors.firstName = "First name is required";
-    if (!formData.lastName.trim()) nextErrors.lastName = "Last name is required";
+    if (!formData.surname.trim()) nextErrors.lastName = "Last name is required";
     if (!normalizedPhone) nextErrors.phone = "Phone number is required";
     else if (!/^\+?[0-9]{8,15}$/.test(normalizedPhone)) nextErrors.phone = "Enter a valid phone number";
 
@@ -70,7 +70,7 @@ export default function SignupForm({ formData, onFormChange, onContinue }: Signu
 
       onContinue({
         firstName: formData.firstName.trim(),
-        lastName: formData.lastName.trim(),
+        // lastName: formData.lastName.trim(),
         surname: formData.surname.trim(),
         email: formData.email.trim(),
         phone: normalizedPhone,
@@ -94,22 +94,22 @@ export default function SignupForm({ formData, onFormChange, onContinue }: Signu
           icon={<FiUser />}
         />
         <GlassInput
-          label="Last name"
+          label="Surname"
           placeholder="Doe"
-          value={formData.lastName}
-          onChange={(e) => handleChange("lastName", e.target.value)}
+          value={formData.surname}
+          onChange={(e) => handleChange("surname", e.target.value)}
           error={errors.lastName}
           icon={<FiUser />}
         />
       </div>
 
-      <GlassInput
+      {/* <GlassInput
         label="Surname"
         placeholder="Optional"
         value={formData.surname}
         onChange={(e) => handleChange("surname", e.target.value)}
         icon={<FiUser />}
-      />
+      /> */}
 
       <GlassInput
         label="Email"

@@ -8,7 +8,7 @@ import { styles } from "../styles";
 type OTPVerificationProps = {
   phone: string;
   firstName: string;
-  lastName: string;
+  // lastName: string;
   surname: string;
   email: string;
   roomId: string;
@@ -18,7 +18,7 @@ type OTPVerificationProps = {
 export default function OTPVerification({
   phone,
   firstName,
-  lastName,
+  // lastName,
   surname,
   email,
   roomId,
@@ -87,7 +87,7 @@ export default function OTPVerification({
           phone: normalizedPhone,
           otp: code,
           firstName,
-          lastName,
+          // lastName,
           surname,
           email,
         }),
@@ -106,9 +106,9 @@ export default function OTPVerification({
       localStorage.setItem(
         "guest_user",
         JSON.stringify({
-          fullName: `${firstName} ${lastName} ${surname}`.trim(),
+          fullName: `${firstName} ${surname}`.trim(),
           firstName,
-          lastName,
+          // lastName,
           surname,
           email,
           phone,

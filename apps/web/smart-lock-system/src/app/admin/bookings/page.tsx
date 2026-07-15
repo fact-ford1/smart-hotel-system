@@ -57,7 +57,10 @@ export default function BookingsPage() {
       console.log("LIVE UPDATE:", data);
 
       if (data.type === "NEW_BOOKING" && data.booking) {
-        setBookings((prev) => [data.booking, ...prev]);
+        setBookings((prev) => {
+          const nextBooking = data.booking;
+          return nextBooking ? [nextBooking, ...prev] : prev;
+        });
       }
 
       if (data.type === "CHECK_IN" || data.type === "CHECK_OUT") {

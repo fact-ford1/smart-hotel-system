@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { useSearchParams, useRouter } from "next/navigation";
 import { adminFetch } from "@/lib/adminFetch";
@@ -41,6 +41,14 @@ const paystackChannels: Array<{ value: PaystackChannel; label: string }> = [
 ];
 
 export default function BookingPage() {
+  return (
+    <Suspense fallback={<div style={styles.loading}>Loading booking experience...</div>}>
+      <BookingPageContent />
+    </Suspense>
+  );
+}
+
+function BookingPageContent() {
   const params = useSearchParams();
   const router = useRouter();
   const roomId = params.get("roomId");

@@ -7,6 +7,7 @@ const navItems = [
   { label: "Dashboard", href: "/reception/dashboard" },
   { label: "Front Desk", href: "/reception" },
   { label: "Reservations", href: "/reception/bookings" },
+  { label: "Tags", href: "/reception/tags" },
   { label: "Check-In", href: "/reception/checkin" },
   { label: "Check-Out", href: "/reception/checkout" },
   // { label: "Smart Access", href: "/reception/occupancy" },
@@ -103,6 +104,10 @@ const styles: Record<string, React.CSSProperties> = {
     display: "flex",
     flexDirection: "column",
     gap: 20,
+    position: "sticky",
+    top: 0,
+    height: "100vh",
+    alignSelf: "flex-start",
   },
   brandWrap: {
     display: "flex",

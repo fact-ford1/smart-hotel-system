@@ -1,12 +1,20 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { Suspense, useEffect, useState, type CSSProperties } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { adminFetch } from "@/lib/adminFetch";
 
 type VerifyState = "checking" | "success" | "pending" | "error";
 
 export default function PaymentPage() {
+  return (
+    <Suspense fallback={<div style={styles.loadingState}>Loading payment status...</div>}>
+      <PaymentPageContent />
+    </Suspense>
+  );
+}
+
+function PaymentPageContent() {
   const params = useSearchParams();
   const router = useRouter();
   const reference = params.get("reference");

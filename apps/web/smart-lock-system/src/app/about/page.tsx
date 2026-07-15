@@ -1,5 +1,5 @@
 "use client";
-
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   FiAward,
@@ -60,20 +60,20 @@ const team = [
 
 const testimonials = [
   {
-    name: "Lina Morales",
-    country: "Dubai",
+    name: "Jessica Owusu",
+    country: "Accra",
     review: "Every detail felt tailored to perfection. The smart room experience and service were beyond expectations.",
     image: "hotel/background-image.jpg",
   },
   {
-    name: "Marcus Chen",
-    country: "Singapore",
+    name: "Marcus Yeboah",
+    country: "Tarkwa",
     review: "A stunning fusion of luxury and technology. Check-in and payments were effortless and elegant.",
     image: "https://images.unsplash.com/photo-1507591064344-4c6ce005b128?auto=format&fit=crop&w=600&q=80",
   },
   {
-    name: "Sofia Patel",
-    country: "London",
+    name: "Sofia Dadzie",
+    country: "Accra",
     review: "The atmosphere is calm, premium, and deeply welcoming. It felt like a true retreat from the world.",
     image: "hotel/background-image.jpg",
   },
@@ -102,6 +102,7 @@ const faqItems = [
 export default function AboutPage() {
   const [activeTestimonial, setActiveTestimonial] = useState(0);
   const [openFaq, setOpenFaq] = useState(0);
+  const router = useRouter();
 
   useEffect(() => {
     const revealElements = document.querySelectorAll(".reveal");
@@ -846,7 +847,7 @@ export default function AboutPage() {
 
       <header className="hero">
         <nav className="nav">
-          <div className="brand">Grand Royal Smart Hotel</div>
+          <div className="brand">Kiviz Executive Lodge Hotel</div>
           <div className="nav-links">
             <span>About</span>
             <span>
@@ -859,11 +860,11 @@ export default function AboutPage() {
         <div className="hero-content">
           <div className="hero-card reveal">
             <div className="eyebrow"><FiZap size={14} /> Luxury Smart Hospitality</div>
-            <h1>About Grand Royal Smart Hotel</h1>
+            <h1>About Kiviz Executive Lodge Hotel</h1>
             <p>Where timeless luxury meets intelligent hospitality, blending elegant comfort with seamless technology for unforgettable stays.</p>
             <div className="button-row">
-              <a href="#rooms" className="btn btn-primary">Explore Rooms <FiArrowRight /></a>
-              <a href="#contact" className="btn btn-secondary">Make Reservation <FiArrowRight /></a>
+              <a href="#rooms"  onClick={() => router.push("/rooms")} className="btn btn-primary">Explore Rooms <FiArrowRight /></a>
+              <a href="#contact"  onClick={() => router.push("/rooms")} className="btn btn-secondary">Make Reservation <FiArrowRight /></a>
             </div>
             <div className="scroll-indicator">
               <FiChevronDown size={16} /> Scroll to Discover
@@ -1124,8 +1125,8 @@ export default function AboutPage() {
           <h2 className="section-title" style={{ color: "white" }}>Experience Smart Luxury Today</h2>
           <p>Reserve your stay and discover a new era of intelligent hospitality designed around comfort, elegance, and seamless innovation.</p>
           <div className="button-row">
-            <a href="#contact" className="btn btn-primary">Book Your Stay <FiArrowRight /></a>
-            <a href="#rooms" className="btn btn-secondary">Explore Rooms <FiArrowRight /></a>
+            <a href="" className="btn btn-primary" onClick={() => router.push("/rooms")}>Book Your Stay <FiArrowRight /></a>
+            <a href="#rooms" className="btn btn-secondary" onClick={() => router.push("/rooms")} >Explore Rooms <FiArrowRight /></a>
           </div>
         </div>
       </section>

@@ -48,6 +48,18 @@ export default function GuestDashboard() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("dashboard");
+  const [deletingBookingId, setDeletingBookingId] = useState<string | null>(null);
+
+  const loadBookings = async () => {
+    try {
+      const bookingsRes = await adminFetch("/bookings/my-bookings");
+      if (bookingsRes?.ok && bookingsRes.bookings) {
+        setBookings(bookingsRes.bookings);
+      }
+    } catch (e) {
+      console.error("Failed to load bookings:", e);
+    }
+  };
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -68,20 +80,11 @@ export default function GuestDashboard() {
         }
       }
 
-      // Load guest bookings
-      try {
-        const bookingsRes = await adminFetch("/bookings/my-bookings");
-        if (bookingsRes?.ok && bookingsRes.bookings) {
-          setBookings(bookingsRes.bookings);
-        }
-      } catch (e) {
-        console.error("Failed to load bookings:", e);
-      }
-
+      await loadBookings();
       setLoading(false);
     };
 
-    checkAuth();
+    void checkAuth();
   }, [router]);
 
   const upcomingBookings = bookings.filter(
@@ -136,6 +139,20 @@ export default function GuestDashboard() {
 
   const handleCashPayment = () => {
     alert("Physical cash payment must be collected and confirmed by reception.");
+  };
+
+  const handleDeleteBooking = async (bookingId: string) => {
+    if (!window.confirm("Cancel this booking?")) return;
+
+    setDeletingBookingId(bookingId);
+    const res = await adminFetch(`/bookings/${bookingId}`, { method: "DELETE" });
+    setDeletingBookingId(null);
+
+    if (res?.ok) {
+      await loadBookings();
+    } else {
+      alert(res?.message || "Unable to cancel booking");
+    }
   };
 
   if (loading) {
@@ -265,7 +282,7 @@ export default function GuestDashboard() {
                 <div style={styles.statLabel}>Active Stays</div>
               </div>
               <div style={styles.statCard}>
-                <div style={styles.statValue}>${bookings.reduce((sum, b) => sum + (b.amount || 0), 0)}</div>
+                <div style={styles.statValue}>GH¢{bookings.reduce((sum, b) => sum + (b.amount || 0), 0)}</div>
                 <div style={styles.statLabel}>Total Spent</div>
               </div>
             </div>
@@ -314,6 +331,15 @@ export default function GuestDashboard() {
                             style={{ ...styles.actionBtn, background: "#10b981" }}
                           >
                             Make Payment
+                          </button>
+                        )}
+                        {booking.status !== "CHECKED_IN" && booking.status !== "CHECKED_OUT" && (
+                          <button
+                            onClick={() => void handleDeleteBooking(booking._id)}
+                            disabled={deletingBookingId === booking._id}
+                            style={{ ...styles.actionBtn, background: "#dc2626", opacity: deletingBookingId === booking._id ? 0.7 : 1 }}
+                          >
+                            {deletingBookingId === booking._id ? "Cancelling..." : "Cancel Booking"}
                           </button>
                         )}
                       </div>
@@ -419,10 +445,21 @@ export default function GuestDashboard() {
                         {new Date(booking.checkOutAt).toLocaleDateString()}
                       </p>
                       <p>
-                        <strong>Amount:</strong> ${booking.amount || 0}
+                        <strong>Amount:</strong> GH¢{booking.amount || 0}
                       </p>
                     </div>
-                    <button style={styles.actionBtn}>View Full Details</button>
+                    <div style={styles.bookingActions}>
+                      <button style={styles.actionBtn}>View Full Details</button>
+                      {booking.status !== "CHECKED_IN" && booking.status !== "CHECKED_OUT" && (
+                        <button
+                          onClick={() => void handleDeleteBooking(booking._id)}
+                          disabled={deletingBookingId === booking._id}
+                          style={{ ...styles.actionBtn, background: "#dc2626", opacity: deletingBookingId === booking._id ? 0.7 : 1 }}
+                        >
+                          {deletingBookingId === booking._id ? "Cancelling..." : "Cancel Booking"}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -458,7 +495,7 @@ export default function GuestDashboard() {
                     </div>
                     <div style={styles.bookingDetails}>
                       <p>
-                        <strong>Amount:</strong> ${booking.amount || 0}
+                        <strong>Amount:</strong>GH¢{booking.amount || 0}
                       </p>
                       <p>
                         <strong>Check-in:</strong>{" "}
@@ -560,6 +597,7 @@ const styles: Record<string, CSSProperties> = {
     top: 0,
     height: "100vh",
     overflowY: "auto",
+    alignSelf: "flex-start",
   },
 
   sidebarHeader: {

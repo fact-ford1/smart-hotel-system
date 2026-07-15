@@ -246,7 +246,7 @@ const styles: Record<string, CSSProperties> = {
   eyebrow: { margin: "0 0 4px", color: "#2563eb", fontSize: 12, fontWeight: 800, textTransform: "uppercase" },
   title: { margin: 0, fontSize: 28, fontWeight: 900 },
   summaryRow: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, marginBottom: 18 },
-  card: { background: "#fff", padding: 15, borderRadius: 8, border: "1px solid #e2e8f0", boxShadow: "0 6px 18px rgba(15,23,42,0.05)" },
+  card: { background: "#fff", padding: 15, borderRadius: 8, borderWidth: 1, borderStyle: "solid", borderColor: "#e2e8f0", boxShadow: "0 6px 18px rgba(15,23,42,0.05)" },
   successCard: { background: "#ecfdf5", borderColor: "#bbf7d0" },
   dangerCard: { background: "#fef2f2", borderColor: "#fecaca" },
   cardLabel: { display: "flex", alignItems: "center", gap: 8, color: "#475569", fontSize: 13, fontWeight: 800 },

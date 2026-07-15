@@ -58,18 +58,24 @@ export function adminThemeStyles(theme: AdminTheme) {
     } satisfies CSSProperties,
     surface: {
       background: dark ? "rgba(8, 15, 30, 0.86)" : "rgba(255, 255, 255, 0.9)",
-      border: dark ? "1px solid rgba(255,255,255,0.1)" : "1px solid #e2e8f0",
+      borderWidth: 1,
+      borderStyle: "solid",
+      borderColor: dark ? "rgba(255,255,255,0.1)" : "#e2e8f0",
       color: dark ? "#f8fbff" : "#0f172a",
       boxShadow: dark ? "0 14px 30px rgba(0,0,0,0.22)" : "0 8px 22px rgba(15,23,42,0.06)",
     } satisfies CSSProperties,
     subtleSurface: {
       background: dark ? "rgba(255,255,255,0.06)" : "#f8fafc",
-      border: dark ? "1px solid rgba(255,255,255,0.1)" : "1px solid #e2e8f0",
+      borderWidth: 1,
+      borderStyle: "solid",
+      borderColor: dark ? "rgba(255,255,255,0.1)" : "#e2e8f0",
       color: dark ? "#e2e8f0" : "#334155",
     } satisfies CSSProperties,
     input: {
       background: dark ? "rgba(2, 6, 23, 0.72)" : "#ffffff",
-      border: dark ? "1px solid rgba(255,255,255,0.14)" : "1px solid #cbd5e1",
+      borderWidth: 1,
+      borderStyle: "solid",
+      borderColor: dark ? "rgba(255,255,255,0.14)" : "#cbd5e1",
       color: dark ? "#f8fbff" : "#0f172a",
     } satisfies CSSProperties,
     muted: {

@@ -4,7 +4,7 @@ const userSchema = new mongoose.Schema(
   {
     // NEW STRUCTURED NAME FIELDS
     firstName: { type: String },
-    lastName: { type: String },
+    //  lastName: { type: String },
     surname: { type: String },
 
     // BACKWARD COMPATIBILITY (DO NOT REMOVE YET)
@@ -64,8 +64,8 @@ const userSchema = new mongoose.Schema(
 
 // AUTO-GENERATE fullName FOR COMPATIBILITY
 userSchema.pre("save", async function () {
-  if (!this.fullName && (this.firstName || this.lastName || this.surname)) {
-    this.fullName = `${this.firstName || ""} ${this.lastName || ""} ${this.surname || ""}`.trim();
+  if (!this.fullName && (this.firstName || this.surname)) {
+    this.fullName = `${this.firstName || ""} ${this.surname || ""}`.trim();
   }
 });
 

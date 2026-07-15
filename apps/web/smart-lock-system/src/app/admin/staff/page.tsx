@@ -67,6 +67,19 @@ export default function StaffPage() {
     }
   }
 
+  async function promoteToAdmin(staffId: string) {
+    const res = await adminFetch(`/admin/staff/${staffId}/promote`, {
+      method: "PUT",
+    });
+
+    if (res?.ok) {
+      toast.success("Receptionist promoted to admin");
+      await loadStaff();
+    } else {
+      toast.error(res?.message || "Unable to promote receptionist");
+    }
+  }
+
   return (
     <div style={{ padding: 30, minHeight: "100vh", ...tokens.page }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20 }}>
@@ -105,10 +118,15 @@ export default function StaffPage() {
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <span style={{ padding: "4px 8px", borderRadius: 999, background: s.role === "admin" ? "#7c3aed" : "#16a34a", color: "white", fontSize: 12, fontWeight: 700 }}>{s.role}</span>
                 {s.role !== "admin" ? (
-                  <button onClick={() => void deleteReceptionist(s._id)} style={deleteBtn}>
-                    <TrashIcon />
-                    <span style={{ marginLeft: 6 }}>Delete</span>
-                  </button>
+                  <>
+                    <button onClick={() => void promoteToAdmin(s._id)} style={button}>
+                      Promote to admin
+                    </button>
+                    <button onClick={() => void deleteReceptionist(s._id)} style={deleteBtn}>
+                      <TrashIcon />
+                      <span style={{ marginLeft: 6 }}>Delete</span>
+                    </button>
+                  </>
                 ) : null}
               </div>
             </div>

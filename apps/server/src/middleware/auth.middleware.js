@@ -142,6 +142,20 @@ export const authMiddleware = async (req, res, next) => {
 /**
  * ROLE CHECK MIDDLEWARE
  */
+const isRoleAllowed = (userRole, requiredRole) => {
+  if (!userRole) return false;
+
+  if (requiredRole === "admin") {
+    return userRole === "admin" || userRole === "system_admin";
+  }
+
+  if (requiredRole === "system_admin") {
+    return userRole === "system_admin";
+  }
+
+  return userRole === requiredRole;
+};
+
 export const requireRole = (roles) => {
   return (req, res, next) => {
     if (!req.user) {
@@ -152,8 +166,9 @@ export const requireRole = (roles) => {
     }
 
     const allowed = Array.isArray(roles) ? roles : [roles];
+    const userRole = req.user.role;
 
-    if (!allowed.includes(req.user.role)) {
+    if (!allowed.some((role) => isRoleAllowed(userRole, role))) {
       return res.status(403).json({
         ok: false,
         message: "Access denied",

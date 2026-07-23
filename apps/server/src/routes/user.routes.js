@@ -8,7 +8,7 @@ const router = express.Router();
 router.post(
   "/create",
   authMiddleware,
-  requireRole("admin"),
+  requireRole(["system_admin", "admin"]),
   async (req, res) => {
     try {
       const { fullName, email, password, role } = req.body;

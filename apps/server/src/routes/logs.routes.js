@@ -21,7 +21,7 @@ router.post("/", async (req, res) => {
   }
 });
 
-router.get("/", authMiddleware, requireRole(["admin", "receptionist"]), async (req, res) => {
+router.get("/", authMiddleware, requireRole(["system_admin", "receptionist"]), async (req, res) => {
   try {
     const logs = await AccessLog.find()
       .populate({

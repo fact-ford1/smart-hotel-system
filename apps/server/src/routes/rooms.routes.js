@@ -299,7 +299,7 @@ router.get("/", authMiddleware, requireRole(["admin", "receptionist", "guest"]),
 /* =========================
    CREATE ROOM
 ========================= */
-router.post("/", authMiddleware, requireRole(["admin"]), async (req, res) => {
+router.post("/", authMiddleware, requireRole(["system_admin"]), async (req, res) => {
   try {
     const { roomNumber, type, price, facilities, status, maintenance } = req.body;
     const roomStatus = status || "AVAILABLE";
@@ -345,7 +345,7 @@ router.post("/", authMiddleware, requireRole(["admin"]), async (req, res) => {
 /* =========================
    UPDATE ROOM (FULL EDIT)
 ========================= */
-router.put("/:id", authMiddleware, requireRole(["admin"]), async (req, res) => {
+router.put("/:id", authMiddleware, requireRole(["system_admin"]), async (req, res) => {
   try {
     const room = await Room.findById(req.params.id);
 
@@ -385,7 +385,7 @@ router.put("/:id", authMiddleware, requireRole(["admin"]), async (req, res) => {
 router.post(
   "/:id/images",
   authMiddleware,
-  requireRole(["admin"]),
+  requireRole(["system_admin"]),
   uploadRoomImages.array("images", 12),
   async (req, res) => {
     try {
@@ -443,7 +443,7 @@ router.post(
 router.patch(
   "/:id/maintenance",
   authMiddleware,
-  requireRole(["admin", "receptionist"]),
+  requireRole(["system_admin", "receptionist"]),
   async (req, res) => {
     try {
       const { reason } = req.body;
@@ -489,7 +489,7 @@ router.patch(
 router.patch(
   "/:id/restore",
   authMiddleware,
-  requireRole(["admin", "receptionist"]),
+  requireRole(["system_admin", "receptionist"]),
   async (req, res) => {
     try {
       const room = await Room.findById(req.params.id);
@@ -525,7 +525,7 @@ router.patch(
 /* =========================
    DELETE ROOM
 ========================= */
-router.delete("/:id", authMiddleware, requireRole(["admin"]), async (req, res) => {
+router.delete("/:id", authMiddleware, requireRole(["system_admin"]), async (req, res) => {
   try {
     const room = await Room.findById(req.params.id);
 

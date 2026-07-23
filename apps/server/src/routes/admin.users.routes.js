@@ -8,15 +8,32 @@ import { authMiddleware, requireRole } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
 
+const isSystemAdmin = (user) => user?.role === "system_admin";
+const isStaffManager = (user) => user?.role === "system_admin" || user?.role === "admin";
+
 async function createStaffUser(req, res, forcedRole = null) {
   try {
     const { fullName, email, password, phone, role } = req.body;
     const staffRole = forcedRole || role || "receptionist";
 
+    if (!isStaffManager(req.user)) {
+      return res.status(403).json({
+        ok: false,
+        message: "Only staff managers can create accounts",
+      });
+    }
+
     if (!["admin", "receptionist"].includes(staffRole)) {
       return res.status(400).json({
         ok: false,
         message: "Staff role must be admin or receptionist",
+      });
+    }
+
+    if (!isSystemAdmin(req.user) && staffRole === "admin") {
+      return res.status(403).json({
+        ok: false,
+        message: "Only the primary system admin can create admin accounts",
       });
     }
 
@@ -67,14 +84,14 @@ async function createStaffUser(req, res, forcedRole = null) {
 router.post(
   "/create-receptionist",
   authMiddleware,
-  requireRole(["admin"]),
+  requireRole(["system_admin", "admin"]),
   (req, res) => createStaffUser(req, res, "receptionist")
 );
 
 router.post(
   "/create-staff",
   authMiddleware,
-  requireRole(["admin"]),
+  requireRole(["system_admin", "admin"]),
   (req, res) => createStaffUser(req, res)
 );
 
@@ -84,11 +101,11 @@ router.post(
 router.get(
   "/staff",
   authMiddleware,
-  requireRole(["admin"]),
+  requireRole(["system_admin", "admin"]),
   async (req, res) => {
     const staff = await User.find({
-      role: { $in: ["admin", "receptionist"] },
-    });
+      role: { $in: ["system_admin", "admin", "receptionist"] },
+    }).sort({ createdAt: -1 });
 
     return res.json({ ok: true, staff });
   }
@@ -97,7 +114,7 @@ router.get(
 router.delete(
   "/staff/:id",
   authMiddleware,
-  requireRole(["admin"]),
+  requireRole(["system_admin", "admin"]),
   async (req, res) => {
     try {
       const target = await User.findById(req.params.id);
@@ -105,7 +122,7 @@ router.delete(
         return res.status(404).json({ ok: false, message: "Staff member not found" });
       }
 
-      if (target.role === "admin") {
+      if (["system_admin", "admin"].includes(target.role)) {
         return res.status(400).json({ ok: false, message: "Admin accounts cannot be deleted from this panel" });
       }
 
@@ -120,7 +137,7 @@ router.delete(
 router.put(
   "/staff/:id/promote",
   authMiddleware,
-  requireRole(["admin"]),
+  requireRole(["system_admin"]),
   async (req, res) => {
     try {
       const target = await User.findById(req.params.id);
@@ -129,8 +146,8 @@ router.put(
         return res.status(404).json({ ok: false, message: "Staff member not found" });
       }
 
-      if (target.role === "admin") {
-        return res.status(400).json({ ok: false, message: "This staff member is already an admin" });
+      if (["system_admin", "admin"].includes(target.role)) {
+        return res.status(400).json({ ok: false, message: "This staff member cannot be promoted again" });
       }
 
       target.role = "admin";
@@ -139,7 +156,42 @@ router.put(
 
       return res.json({
         ok: true,
-        message: "Receptionist promoted to admin",
+        message: "Receptionist promoted to restricted admin",
+        user: target,
+      });
+    } catch (err) {
+      return res.status(500).json({ ok: false, message: err.message });
+    }
+  }
+);
+
+router.put(
+  "/staff/:id/demote",
+  authMiddleware,
+  requireRole(["system_admin"]),
+  async (req, res) => {
+    try {
+      const target = await User.findById(req.params.id);
+
+      if (!target) {
+        return res.status(404).json({ ok: false, message: "Staff member not found" });
+      }
+
+      if (target.role !== "admin") {
+        return res.status(400).json({ ok: false, message: "Only restricted admins can be demoted" });
+      }
+
+      if (req.user?._id?.toString() === target._id.toString()) {
+        return res.status(400).json({ ok: false, message: "You cannot demote your own account" });
+      }
+
+      target.role = "receptionist";
+      target.mustChangePassword = false;
+      await target.save();
+
+      return res.json({
+        ok: true,
+        message: "Restricted admin demoted to receptionist",
         user: target,
       });
     } catch (err) {
@@ -151,7 +203,7 @@ router.put(
 router.get(
   "/bookings",
   authMiddleware,
-  requireRole(["admin"]),
+  requireRole(["system_admin"]),
   async (req, res) => {
     try {
       const bookings = await Booking.find()
@@ -182,7 +234,7 @@ router.get(
 router.get(
   "/occupancy",
   authMiddleware,
-  requireRole(["admin", "receptionist"]),
+  requireRole(["system_admin", "receptionist"]),
   async (req, res) => {
     try {
       const rooms = await Room.find().sort({
@@ -212,10 +264,10 @@ router.get(
 router.get(
   "/reception/activity",
   authMiddleware,
-  requireRole(["admin", "receptionist"]),
+  requireRole(["system_admin", "receptionist"]),
   async (req, res) => {
     try {
-      const filter = req.user.role === "admin" ? {} : { performedBy: req.user._id };
+      const filter = req.user.role === "system_admin" ? {} : { performedBy: req.user._id };
 
       const logs = await AccessLog.find(filter)
         .sort({ createdAt: -1 })

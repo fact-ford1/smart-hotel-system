@@ -24,7 +24,7 @@ async function createAdmin() {
       fullName: "System Admin",
       email: "admin@hotel.com",
       password: hashedPassword,
-      role: "admin",
+      role: "system_admin",
     });
 
     console.log("✅ Admin created successfully");

@@ -58,7 +58,7 @@ function LoginPageContent() {
         );
       }
 
-      if (data.user.role === "admin") {
+      if (data.user.role === "system_admin" || data.user.role === "admin") {
         router.push("/admin/dashboard");
       } else if (data.user.role === "receptionist") {
         router.push("/reception/dashboard");

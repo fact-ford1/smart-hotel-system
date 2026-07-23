@@ -203,7 +203,7 @@ router.delete(
 
       const userId = req.user?._id?.toString() || req.user?.id?.toString();
       const isOwner = booking.guestId?.toString() === userId;
-      const isAdmin = req.user?.role === "admin";
+      const isAdmin = ["system_admin", "admin"].includes(req.user?.role);
 
       if (!isOwner && !isAdmin) {
         return res.status(403).json({
@@ -252,7 +252,7 @@ router.get("/my-bookings", authMiddleware, async (req, res) => {
 /**
  * GET ALL BOOKINGS (ADMIN & RECEPTIONIST ONLY)
  */
-router.get("/", authMiddleware, requireRole(["admin", "receptionist"]), async (req, res) => {
+router.get("/", authMiddleware, requireRole(["system_admin", "receptionist"]), async (req, res) => {
   try {
     const bookings = await Booking.find()
       .populate("guestId")

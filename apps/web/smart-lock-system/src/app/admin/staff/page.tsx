@@ -18,6 +18,7 @@ export default function StaffPage() {
   const theme = useAdminTheme();
   const tokens = adminThemeStyles(theme);
   const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [isSystemAdmin, setIsSystemAdmin] = useState(false);
   const [form, setForm] = useState({
     fullName: "",
     email: "",
@@ -33,6 +34,8 @@ export default function StaffPage() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
+      const role = window.localStorage.getItem("role");
+      setIsSystemAdmin(role === "system_admin");
       void loadStaff();
     }, 0);
 
@@ -40,6 +43,10 @@ export default function StaffPage() {
   }, []);
 
   async function createStaff() {
+    if (!isSystemAdmin && form.role === "admin") {
+      toast.error("Only the primary system admin can create admin accounts");
+      return;
+    }
     const res = await adminFetch("/admin/create-staff", {
       method: "POST",
       body: JSON.stringify(form),
@@ -80,6 +87,19 @@ export default function StaffPage() {
     }
   }
 
+  async function demoteToReceptionist(staffId: string) {
+    const res = await adminFetch(`/admin/staff/${staffId}/demote`, {
+      method: "PUT",
+    });
+
+    if (res?.ok) {
+      toast.success("Admin demoted to receptionist");
+      await loadStaff();
+    } else {
+      toast.error(res?.message || "Unable to demote admin");
+    }
+  }
+
   return (
     <div style={{ padding: 30, minHeight: "100vh", ...tokens.page }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20 }}>
@@ -99,7 +119,7 @@ export default function StaffPage() {
         <input placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} style={{ ...input, ...tokens.input }} />
         <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as StaffRole })} style={{ ...input, ...tokens.input }}>
           <option value="receptionist">Receptionist</option>
-          <option value="admin">Admin</option>
+          {isSystemAdmin ? <option value="admin">Admin</option> : null}
         </select>
 
         <button onClick={() => void createStaff()} style={button}>Create staff</button>
@@ -108,30 +128,62 @@ export default function StaffPage() {
       <div style={{ marginTop: 30 }}>
         <h2 style={{ marginBottom: 12 }}>Staff list</h2>
 
-        {staff.map((s) => (
-          <div key={s._id} style={{ ...staffCard, ...tokens.surface }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-              <div>
-                <p style={{ margin: "0 0 4px", fontWeight: 700 }}>{s.fullName || "Unnamed staff"}</p>
-                <p style={{ margin: 0, ...tokens.muted }}>{s.email}</p>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ padding: "4px 8px", borderRadius: 999, background: s.role === "admin" ? "#7c3aed" : "#16a34a", color: "white", fontSize: 12, fontWeight: 700 }}>{s.role}</span>
-                {s.role !== "admin" ? (
-                  <>
-                    <button onClick={() => void promoteToAdmin(s._id)} style={button}>
-                      Promote to admin
-                    </button>
-                    <button onClick={() => void deleteReceptionist(s._id)} style={deleteBtn}>
-                      <TrashIcon />
-                      <span style={{ marginLeft: 6 }}>Delete</span>
-                    </button>
-                  </>
-                ) : null}
+        {staff.map((s) => {
+          const isSystemAdminRole = s.role === "system_admin";
+          const isRestrictedAdmin = s.role === "admin";
+          const roleLabel = isSystemAdminRole ? "System admin" : isRestrictedAdmin ? "Restricted admin" : "Receptionist";
+          const roleBadgeStyle = isSystemAdminRole
+            ? { background: "#312e81", color: "#f5f3ff" }
+            : isRestrictedAdmin
+              ? { background: "#f59e0b", color: "#fff7ed" }
+              : { background: "#16a34a", color: "#f0fdf4" };
+
+          return (
+            <div
+              key={s._id}
+              style={{
+                ...staffCard,
+                ...tokens.surface,
+                border: isSystemAdminRole ? "1px solid #c7d2fe" : isRestrictedAdmin ? "1px solid #fde68a" : "1px solid #dcfce7",
+                boxShadow: isSystemAdminRole ? "0 8px 18px rgba(49, 46, 129, 0.12)" : isRestrictedAdmin ? "0 8px 18px rgba(245, 158, 11, 0.12)" : "0 2px 10px rgba(0,0,0,0.05)",
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                <div>
+                  <p style={{ margin: "0 0 4px", fontWeight: 700 }}>{s.fullName || "Unnamed staff"}</p>
+                  <p style={{ margin: 0, ...tokens.muted }}>{s.email}</p>
+                  <p style={{ margin: "6px 0 0", fontSize: 12, fontWeight: 700, color: isSystemAdminRole ? "#312e81" : isRestrictedAdmin ? "#b45309" : "#166534" }}>
+                    {roleLabel}
+                  </p>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ padding: "4px 8px", borderRadius: 999, fontSize: 12, fontWeight: 700, ...roleBadgeStyle }}>
+                    {s.role || "receptionist"}
+                  </span>
+                  {isSystemAdmin && s.role !== "system_admin" ? (
+                    <>
+                      {s.role === "admin" ? (
+                        <button onClick={() => void demoteToReceptionist(s._id)} style={deleteBtn}>
+                          Demote to receptionist
+                        </button>
+                      ) : (
+                        <button onClick={() => void promoteToAdmin(s._id)} style={button}>
+                          Promote to admin
+                        </button>
+                      )}
+                      {s.role !== "admin" ? (
+                        <button onClick={() => void deleteReceptionist(s._id)} style={deleteBtn}>
+                          <TrashIcon />
+                          <span style={{ marginLeft: 6 }}>Delete</span>
+                        </button>
+                      ) : null}
+                    </>
+                  ) : null}
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

@@ -14,8 +14,8 @@ const router = express.Router();
 router.post("/initiate", authMiddleware, payForBooking);
 router.post("/webhook", paystackWebhook);
 router.get("/verify/:reference", authMiddleware, verifyPayment);
-router.get("/", authMiddleware, requireRole(["admin", "receptionist"]), listPayments);
-router.get("/settings", authMiddleware, requireRole(["admin"]), getPaymentSettings);
-router.put("/settings", authMiddleware, requireRole(["admin"]), updatePaymentSettings);
+router.get("/", authMiddleware, requireRole(["system_admin", "receptionist"]), listPayments);
+router.get("/settings", authMiddleware, requireRole(["system_admin"]), getPaymentSettings);
+router.put("/settings", authMiddleware, requireRole(["system_admin"]), updatePaymentSettings);
 
 export default router;

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode, type SVGProps } from "react";
 
-const navItems = [
+const baseNavItems = [
   { label: "Dashboard", href: "/admin/dashboard" },
   { label: "Rooms", href: "/admin/rooms" },
   { label: "Bookings", href: "/admin/bookings" },
@@ -48,10 +48,22 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     window.dispatchEvent(new Event("admin-theme-change"));
   }, [hydrated, theme]);
 
+  const userRole = hydrated ? (typeof window !== "undefined" ? window.localStorage.getItem("role") : null) : null;
+
+  const navItems = useMemo(() => {
+    const isSystemAdmin = userRole === "system_admin";
+    return baseNavItems.filter((item) => {
+      if (item.label === "Staff") {
+        return isSystemAdmin || userRole === "admin";
+      }
+      return true;
+    });
+  }, [userRole]);
+
   const activeLabel = useMemo(() => {
     const match = navItems.find((item) => item.href && (pathname === item.href || pathname.startsWith(item.href)));
     return match?.label ?? "Operations";
-  }, [pathname]);
+  }, [navItems, pathname]);
 
   const isActive = (href: string | null) => {
     if (!href) return false;
@@ -85,7 +97,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           </div>
           <div>
             <div style={styles.brandTitle}>Kiviz Admin</div>
-            <div style={styles.brandSubtitle}>Luxury hotel operations</div>
+            <div style={styles.brandSubtitle}>{userRole === "system_admin" ? "Primary administrator" : "Restricted admin"}</div>
           </div>
         </div>
 
